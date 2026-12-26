@@ -1,6 +1,6 @@
 # personal-web
 
-A page with a 3D Canon ELPH 360 that turns as you scroll. Drag the camera to turn it or tip it to see the top and bottom. Built with Vite, React, TypeScript and react-three-fiber.
+Nicole's website. A Canon ELPH 360 floats on still water; click it and it flips around, and you go in through its screen to a camera roll that you pull sideways. Built with Vite, React, TypeScript and react-three-fiber.
 
 ## Run it
 
@@ -9,13 +9,19 @@ npm install
 npm run dev
 ```
 
-## Settings
+## Change what it says
 
-`src/config.ts` controls the model file, the page length and how many turns the camera makes.
+All the text is in `src/content.ts`. Anything in [square brackets] still needs writing.
 
-## Use a real model
+To add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. Use JPG or WebP (browsers can't all show HEIC), and remove location data first.
 
-1. Put the `.glb` file in `public/models/`, for example `public/models/elph360.glb`.
-2. In `src/config.ts`, set `MODEL_URL = '/models/elph360.glb'`.
+## Where things are
 
-The model is centred and sized to fit automatically. Until a file is set, a simple placeholder camera is shown.
+- `src/camera/`: the camera model, built in code from the photos in `references/`
+- `src/scene/`: the opening scene, the flip into the screen, and the water
+- `src/roll/`: the camera roll and the opened photo
+- `src/index.css`: colours, type and layout
+
+## Use a .glb model instead
+
+Put the file in `public/models/` and set `MODEL_URL` in `src/config.ts`. It is centred and sized to fit, but its screen won't light up, and the zoom still aims at where the code-built camera's screen is.

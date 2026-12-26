@@ -3,6 +3,7 @@ import { RoundedBox } from '@react-three/drei'
 import type { Texture } from 'three'
 import {
   BACK,
+  SCREEN,
   bodyGeometry,
   controlStripShape,
   FRONT,
@@ -274,7 +275,7 @@ function Top() {
   )
 }
 
-function Back() {
+function Back({ screen }: { screen?: Texture }) {
   const faces = useMemo(
     () => ({
       play: buttonTexture(icons.play),
@@ -292,9 +293,14 @@ function Back() {
       <RoundedBox args={[1.91, 1.31, 0.02]} radius={0.008} position={[0.23, -0.015, BACK]}>
         <meshStandardMaterial {...mat.panel} />
       </RoundedBox>
-      <mesh position={[0.24, -0.015, BACK - 0.0105]} rotation={[0, HALF_TURN, 0]}>
-        <planeGeometry args={[1.79, 1.22]} />
-        <meshStandardMaterial color="#06080c" roughness={0.12} envMapIntensity={0.25} />
+      <mesh position={SCREEN.position} rotation={[0, HALF_TURN, 0]}>
+        <planeGeometry args={SCREEN.size} />
+        {screen ? (
+          // Lit from within, so its colours match the page exactly.
+          <meshBasicMaterial map={screen} toneMapped={false} />
+        ) : (
+          <meshStandardMaterial color="#06080c" roughness={0.12} envMapIntensity={0.25} />
+        )}
       </mesh>
 
       <BackButton map={faces.play} r={0.078} position={[-0.86, 0.37]} />
@@ -342,7 +348,8 @@ function Sides() {
   )
 }
 
-export function ElphCamera() {
+/** `screen` is what the display on the back shows; without it the display is off. */
+export function ElphCamera({ screen }: { screen?: Texture }) {
   const body = useMemo(() => bodyGeometry(), [])
   return (
     <group>
@@ -351,7 +358,7 @@ export function ElphCamera() {
       </mesh>
       <Front />
       <Top />
-      <Back />
+      <Back screen={screen} />
       <Sides />
     </group>
   )

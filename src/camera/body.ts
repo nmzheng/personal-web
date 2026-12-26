@@ -50,6 +50,12 @@ export const TOP_PIVOT_Z = BACK + END_ROUND + R_BACK_TOP
 const TOP_FRONT_Z = FRONT - END_ROUND - R_FRONT_TOP
 export const TOP_TILT = Math.atan(TOP_DROP / (TOP_FRONT_Z - TOP_PIVOT_Z))
 
+/** The display on the back. */
+export const SCREEN: { position: [number, number, number]; size: [number, number] } = {
+  position: [0.24, -0.015, BACK - 0.0105],
+  size: [1.79, 1.22],
+}
+
 /** The strap's mounting loop, on the grip side near the back, beside the port door. */
 export const LUG: [number, number, number] = [-W / 2 - 0.02, -0.1, -0.15]
 

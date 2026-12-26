@@ -1,0 +1,209 @@
+import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { MathUtils, Vector3, type Group, type PerspectiveCamera } from 'three'
+import { MODEL_URL } from '../config'
+import { ElphCamera } from '../camera/ElphCamera'
+import { Strap } from '../camera/Strap'
+import { LUG, SCREEN } from '../camera/body'
+import { canvasTexture } from '../camera/textures'
+import { ModelFromFile } from '../ModelFromFile'
+import { prefersReducedMotion } from '../motion'
+import { Water } from './Water'
+
+/** Seconds to flip the camera round and move into its screen. */
+const FLIP_TIME = 2.2
+/** Radians of turn per pixel dragged. */
+const DRAG_SPEED = 0.008
+/** Furthest the camera can be tipped forward or back: straight down at its top or bottom. */
+const MAX_TILT = Math.PI / 2
+/** Moving further than this (in pixels) is a drag, not a click. */
+const CLICK_SLOP = 6
+/** How the camera sits before anyone touches it: turned a little, to show the lens. */
+const REST_TURN = -0.35
+const FOV = 35
+const WATER_Y = -1.35
+
+/** Height of the view, one unit away from the lens. */
+const VIEW = 2 * Math.tan(MathUtils.degToRad(FOV / 2))
+/** Middle of the display once the camera has been turned to show its back. */
+const SCREEN_CENTER = new Vector3(-SCREEN.position[0], SCREEN.position[1], -SCREEN.position[2])
+
+/** What the display shows: the first thing you see in the roll. */
+function screenTexture(title: string) {
+  return canvasTexture(1024, 698, (ctx, w, h) => {
+    ctx.fillStyle = '#f6f1e6'
+    ctx.fillRect(0, 0, w, h)
+    ctx.strokeStyle = 'rgba(95,143,174,0.45)'
+    ctx.lineWidth = 3
+    for (let r = 60; r < 700; r += 48) {
+      ctx.beginPath()
+      ctx.arc(w * 0.72, h * 0.6, r, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#143750'
+    ctx.font = "500 120px 'Familjen Grotesk Variable', sans-serif"
+    ctx.fillText(title, 64, h * 0.5)
+  })
+}
+
+type Props = {
+  open: boolean
+  arrived: boolean
+  screenTitle: string
+  onOpen: () => void
+  onArrive: () => void
+}
+
+function Rig({ open, arrived, screenTitle, onOpen, onArrive }: Props) {
+  const tiltGroup = useRef<Group>(null)
+  const turnGroup = useRef<Group>(null)
+  const strap = useRef<Group>(null)
+  const floating = useRef<Group>(null)
+  const lug = useRef(new Vector3())
+  const eye = useRef({ home: new Vector3(), close: new Vector3(), look: new Vector3() })
+  // Where dragging has turned (left/right) and tipped (up/down) the camera.
+  const drag = useRef({ active: false, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
+  // 0 is facing you, 1 is inside the screen.
+  const progress = useRef(arrived ? 1 : 0)
+  const screen = useMemo(() => screenTexture(screenTitle), [screenTitle])
+  useEffect(() => () => screen.dispose(), [screen])
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const d = drag.current
+      if (!d.active) return
+      d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y)
+      if (d.moved > CLICK_SLOP) {
+        d.turn += (e.clientX - d.x) * DRAG_SPEED
+        d.tilt = MathUtils.clamp(d.tilt + (e.clientY - d.y) * DRAG_SPEED, -MAX_TILT, MAX_TILT)
+      }
+      d.x = e.clientX
+      d.y = e.clientY
+    }
+    const onUp = (e: PointerEvent) => {
+      const d = drag.current
+      if (!d.active) return
+      d.active = false
+      document.body.style.cursor = ''
+      if (e.type === 'pointerup' && d.moved <= CLICK_SLOP) onOpen()
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      document.body.style.cursor = ''
+    }
+  }, [onOpen])
+
+  const startDrag = (e: ThreeEvent<PointerEvent>) => {
+    if (open) return
+    e.stopPropagation()
+    Object.assign(drag.current, { active: true, moved: 0, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
+    document.body.style.cursor = 'grabbing'
+  }
+
+  useFrame((state, rawDelta) => {
+    if (!tiltGroup.current || !turnGroup.current || !floating.current) return
+    // The scene pauses while the roll is showing, so the first frame back can be long.
+    const delta = Math.min(rawDelta, 0.05)
+    const still = prefersReducedMotion()
+    const d = drag.current
+
+    const step = still ? 1 : delta / FLIP_TIME
+    const before = progress.current
+    progress.current = arrived ? 1 : MathUtils.clamp(before + (open ? step : -step), 0, 1)
+    const p = progress.current
+    if (open && !arrived && p === 1) onArrive()
+
+    const flip = MathUtils.smootherstep(p, 0, 0.7)
+    const zoom = MathUtils.smootherstep(p, 0.35, 1)
+
+    // Turn to the back from wherever it was left, going the short way round.
+    const backTurn = Math.PI + Math.round((d.turn - Math.PI) / (2 * Math.PI)) * 2 * Math.PI
+    const follow = still || d.active ? 0 : 1
+    const turn = MathUtils.lerp(d.turn + state.pointer.x * 0.35 * follow, backTurn, flip)
+    const tilt = MathUtils.lerp(d.tilt - state.pointer.y * 0.2 * follow, 0, flip)
+    // Ease while it is being played with; follow the flip exactly once it starts.
+    const ease = (from: number, to: number) => (p > 0.3 || still ? to : MathUtils.damp(from, to, 6 + p * 80, delta))
+    turnGroup.current.rotation.y = ease(turnGroup.current.rotation.y, turn)
+    tiltGroup.current.rotation.x = ease(tiltGroup.current.rotation.x, tilt)
+    floating.current.position.y = still ? 0 : Math.sin(state.clock.elapsedTime * 0.9) * 0.035 * (1 - flip)
+
+    // Keep the strap hanging straight down from its mounting loop.
+    if (strap.current) {
+      lug.current.set(...LUG).applyEuler(turnGroup.current.rotation).applyEuler(tiltGroup.current.rotation)
+      strap.current.position.copy(lug.current)
+      strap.current.rotation.y = turnGroup.current.rotation.y
+    }
+
+    // Start far enough back to fit the whole camera, end with the display covering the window.
+    const { home, close, look } = eye.current
+    const aspect = state.size.width / state.size.height
+    home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
+    const cover = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
+    close.copy(SCREEN_CENTER)
+    close.z += cover
+    const cam = state.camera as PerspectiveCamera
+    cam.position.lerpVectors(home, close, zoom)
+    cam.lookAt(look.set(0, -0.12, 0).lerp(SCREEN_CENTER, zoom))
+  })
+
+  return (
+    <>
+      <group ref={floating}>
+        <group
+          ref={tiltGroup}
+          onPointerDown={startDrag}
+          onPointerOver={() => {
+            if (!drag.current.active && !open) document.body.style.cursor = 'pointer'
+          }}
+          onPointerOut={() => {
+            if (!drag.current.active) document.body.style.cursor = ''
+          }}
+        >
+          <group ref={turnGroup}>
+            {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={screen} />}
+          </group>
+        </group>
+        {!MODEL_URL && (
+          <group ref={strap}>
+            <Strap />
+          </group>
+        )}
+      </group>
+      <Water y={WATER_Y - 0.01} rippled={open} />
+    </>
+  )
+}
+
+export function CameraScene(props: Props) {
+  return (
+    <Canvas
+      className="stage"
+      camera={{ position: [0, 0.7, 5.2], fov: FOV, near: 0.05 }}
+      dpr={[1, 2]}
+      frameloop={props.arrived ? 'never' : 'always'}
+      aria-hidden
+    >
+      <ambientLight intensity={0.4} />
+      <directionalLight position={[3, 4, 5]} intensity={1.6} />
+      <Suspense fallback={null}>
+        <Rig {...props} />
+      </Suspense>
+      <ContactShadows position={[0, WATER_Y, 0]} opacity={0.3} scale={6} blur={2.6} far={2.5} color="#143750" />
+      {/* Studio-style reflections, generated locally rather than loaded from a file. */}
+      <Environment resolution={256}>
+        <Lightformer intensity={2} position={[0, 4, 3]} scale={[8, 2, 1]} />
+        <Lightformer intensity={1.2} position={[-5, 1, 0]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+        <Lightformer intensity={1.2} position={[5, 1, 0]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
+        <Lightformer intensity={1.2} position={[0, 1, -5]} rotation-y={Math.PI} scale={[8, 3, 1]} />
+        {/* Broad soft light in front, so the brushed-metal front reads as bright silver. */}
+        <Lightformer intensity={0.45} position={[0, 0.5, 5]} scale={[10, 5, 1]} />
+      </Environment>
+    </Canvas>
+  )
+}
