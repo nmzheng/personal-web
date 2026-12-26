@@ -1,27 +1,40 @@
 # personal-web
 
-Nicole's website. A Canon ELPH 360 floats on still water; click it and it flips around, and you go in through its screen to a camera roll that you pull sideways. Built with Vite, React, TypeScript and react-three-fiber.
+nicole's website. a canon elph 360 floats on still water; click it and it flips around, and you go in through its screen to a camera roll that you pull sideways. built with vite, react, typescript and react-three-fiber.
 
-## Run it
+## run it
 
 ```sh
 npm install
 npm run dev
 ```
 
-## Change what it says
+## change what it says
 
-All the text is in `src/content.ts`. Anything in [square brackets] still needs writing.
+all the text is in `src/content.ts`. anything in [square brackets] still needs writing.
 
-To add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. Use JPG or WebP (browsers can't all show HEIC), and remove location data first.
+to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first.
 
-## Where things are
+the photo on the camera's screen is `portrait`, near the top of the file.
+
+`links` are the resume, github, linkedin and email at the top of every screen. put the resume pdf in `public/` and use `/resume.pdf`. visitors don't see a link until it's filled in.
+
+every story has its own link, like `#projects/octopi`, made from its title. renaming a story changes its link, unless you give it a `slug`.
+
+stickers are in `public/stickers/`. each photo lists which ones start on it and where.
+
+## where things are
 
 - `src/camera/`: the camera model, built in code from the photos in `references/`
 - `src/scene/`: the opening scene, the flip into the screen, and the water
-- `src/roll/`: the camera roll and the opened photo
+- `src/booth/`: "try the camera", where visitors take a photo of themselves. it never leaves their device
+- `src/roll/`: the camera roll, the opened photo and the stickers
 - `src/index.css`: colours, type and layout
 
-## Use a .glb model instead
+## working on it together
 
-Put the file in `public/models/` and set `MODEL_URL` in `src/config.ts`. It is centred and sized to fit, but its screen won't light up, and the zoom still aims at where the code-built camera's screen is.
+`main` is the latest finished version. work on your own branch, open a pull request into `main`, and run `git pull --no-rebase origin main` before starting something new.
+
+## use a .glb model instead
+
+put the file in `public/models/` and set `MODEL_URL` in `src/config.ts`. it is centred and sized to fit, but its screen won't light up, and the zoom still aims at where the code-built camera's screen is.

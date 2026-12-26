@@ -1,7 +1,8 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
-import { allPhotos, sections, site } from '../content'
+import { allPhotos, sections, type Place } from '../content'
 import { prefersReducedMotion } from '../motion'
 import { PhotoImage } from './PhotoImage'
+import { Stickers } from './Stickers'
 
 /** Small, uneven turns so the photos look laid out by hand. */
 const TURNS = [-1.6, 1.2, -0.7, 1.9, -1.1, 0.6]
@@ -9,8 +10,8 @@ const CLICK_SLOP = 6
 
 type Props = {
   visible: boolean
-  /** Section to move to. A new object moves there again, even if it is the same section. */
-  target: { id: string }
+  /** Where to move to. A new object moves there again, even if it is the same place. */
+  target: Place
   onSection: (id: string) => void
   onPhoto: (index: number) => void
 }
@@ -27,10 +28,14 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
       return
     }
     cancelAnimationFrame(drag.current.glide)
-    const section = el.querySelector<HTMLElement>(`[data-section="${target.id}"]`)
+    let left = el.querySelector<HTMLElement>(`[data-section="${target.section}"]`)?.offsetLeft ?? 0
+    if (target.photo !== null) {
+      const box = el.querySelector(`[data-photo="${target.photo}"]`)!.getBoundingClientRect()
+      left = el.scrollLeft + box.left + box.width / 2 - el.clientWidth / 2
+    }
     // Jump when the roll first appears; slide when moving around inside it.
     const smooth = wasVisible.current && !prefersReducedMotion()
-    el.scrollTo({ left: section?.offsetLeft ?? 0, behavior: smooth ? 'smooth' : 'instant' })
+    el.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' })
     if (!wasVisible.current) el.focus({ preventScroll: true })
     wasVisible.current = true
   }, [visible, target])
@@ -103,12 +108,6 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
     e.stopPropagation()
   }
 
-  const contact = [
-    ...(site.email ? [{ label: 'email', url: `mailto:${site.email}` }] : []),
-    ...(site.resume ? [{ label: 'resume', url: site.resume }] : []),
-    ...site.links,
-  ]
-
   return (
     <main
       ref={scroller}
@@ -139,6 +138,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
                     <button
                       type="button"
                       className="photo"
+                      data-photo={i}
                       style={{ rotate: `${TURNS[i % TURNS.length]}deg` }}
                       onClick={() => onPhoto(i)}
                     >
@@ -154,16 +154,8 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
         ))}
         <footer>
           <p className="end">that's the whole roll.</p>
-          {contact.length > 0 && (
-            <p className="contact">
-              {contact.map((c) => (
-                <a key={c.url} href={c.url}>
-                  {c.label}
-                </a>
-              ))}
-            </p>
-          )}
         </footer>
+        <Stickers />
       </div>
     </main>
   )
