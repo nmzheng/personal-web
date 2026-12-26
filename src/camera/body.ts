@@ -113,23 +113,52 @@ export function bodyGeometry(): BufferGeometry {
   return geometry
 }
 
-/**
- * The black control strip on top, seen from above: it runs from the grip end
- * and finishes in an S-curve on the lens side. Shape x is world x; shape y is
- * world -z.
+/*
+ * Shapes on the top, seen from above, measured from references/top.png.
+ * Shape x is world x; shape y is world -z (so negative y is towards the lens).
  */
-export function controlStripShape() {
-  const front = -0.12
-  const back = 0.105
-  const end = -1.17
-  const r = 0.05
+
+/** A rectangle with separate corner radii at its lens-side (+x) and grip-side (-x) ends. */
+function endRoundedRect(xLens: number, xGrip: number, zFront: number, zBack: number, rLens: number, rGrip: number) {
+  const f = -zFront
+  const b = -zBack
   const s = new Shape()
-  s.moveTo(0.18, front)
+  s.moveTo(xLens - rLens, f)
+  s.lineTo(xGrip + rGrip, f)
+  s.quadraticCurveTo(xGrip, f, xGrip, f + rGrip)
+  s.lineTo(xGrip, b - rGrip)
+  s.quadraticCurveTo(xGrip, b, xGrip + rGrip, b)
+  s.lineTo(xLens - rLens, b)
+  s.quadraticCurveTo(xLens, b, xLens, b - rLens)
+  s.lineTo(xLens, f + rLens)
+  s.quadraticCurveTo(xLens, f, xLens - rLens, f)
+  return s
+}
+
+/** Back edge of the control recess; the seam between the front and back shells runs along it. */
+export const SEAM_Z = -0.125
+
+/**
+ * The recess the controls sit in. Its sloping silver wall sweeps in from the
+ * lens side in an S-curve and runs to a rounded end at the grip.
+ */
+export function controlRecessShape() {
+  const front = -0.17
+  const back = -SEAM_Z
+  const end = -1.19
+  const r = 0.07
+  const s = new Shape()
+  s.moveTo(0.12, front)
   s.lineTo(end + r, front)
   s.quadraticCurveTo(end, front, end, front + r)
   s.lineTo(end, back - r)
   s.quadraticCurveTo(end, back, end + r, back)
   s.lineTo(0.48, back)
-  s.bezierCurveTo(0.36, back, 0.3, front, 0.18, front)
+  s.bezierCurveTo(0.33, back, 0.26, front, 0.12, front)
   return s
+}
+
+/** The black panel at the bottom of the recess, rounded more at its lens-side end. */
+export function controlPanelShape(grow = 0) {
+  return endRoundedRect(0.185 + grow, -1.167 - grow, 0.107 + grow, -0.103 - grow, 0.09, 0.05)
 }

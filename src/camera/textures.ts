@@ -308,3 +308,127 @@ export const sideExtras: Record<'ports' | 'speaker', Draw> = {
     }
   },
 }
+
+/** The ridged flash window where it wraps over the top front edge: a pill with wavy ridges. */
+export function flashTopTexture() {
+  return canvasTexture(512, 64, (ctx, w, h) => {
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, h / 2)
+    ctx.clip()
+    ctx.fillStyle = '#d8d4cf'
+    ctx.fillRect(0, 0, w, h)
+    ctx.lineWidth = 3
+    for (const [y, color] of [[20, 'rgba(255,255,255,0.9)'], [32, 'rgba(120,114,108,0.7)'], [44, 'rgba(255,255,255,0.9)']] as const) {
+      ctx.strokeStyle = color
+      ctx.beginPath()
+      for (let x = 0; x <= w; x += 16) ctx.lineTo(x, y + ((x / 16) % 2 ? -5 : 5))
+      ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(80,75,70,0.8)'
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.roundRect(3, 3, w - 6, h - 6, h / 2 - 3)
+    ctx.stroke()
+  })
+}
+
+/** Pixels per unit along x in topPrintTexture, which spans x from +1.2 (lens side) to -1.2. */
+const PRINT_SCALE = 1000
+const PRINT_HALF_WIDTH = 1.2
+
+/**
+ * The markings printed along the back of the top, as seen in references/top.png,
+ * read from behind the camera. Each is placed at its measured x position.
+ */
+export function topPrintTexture() {
+  return canvasTexture(2 * PRINT_HALF_WIDTH * PRINT_SCALE, 80, (ctx) => {
+    const at = (x: number) => (PRINT_HALF_WIDTH - x) * PRINT_SCALE
+    const DARK = '#55504c'
+    const TEAL = '#2b9fa6'
+
+    ctx.fillStyle = DARK
+    ctx.font = 'bold 44px Helvetica, Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('FULL HD Wi-Fi', at(0.94), 46)
+
+    // Zoom markings behind the shutter: magnifier, bracket, two dots.
+    ctx.strokeStyle = BLUE
+    ctx.lineWidth = 5
+    circle(ctx, at(-0.34) - 4, 40, 12)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(at(-0.34) + 4, 48)
+    ctx.lineTo(at(-0.34) + 14, 58)
+    ctx.stroke()
+    ctx.strokeStyle = DARK
+    ctx.fillStyle = DARK
+    const bx = at(-0.42)
+    ctx.beginPath()
+    ctx.moveTo(bx - 14, 26)
+    ctx.lineTo(bx - 20, 26)
+    ctx.lineTo(bx - 20, 58)
+    ctx.lineTo(bx - 14, 58)
+    ctx.moveTo(bx + 14, 26)
+    ctx.lineTo(bx + 20, 26)
+    ctx.lineTo(bx + 20, 58)
+    ctx.lineTo(bx + 14, 58)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(bx, 30)
+    ctx.lineTo(bx - 8, 50)
+    ctx.lineTo(bx + 8, 50)
+    ctx.fill()
+    for (const x of [-0.49, -0.62]) {
+      circle(ctx, at(x), 46, 6)
+      ctx.fill()
+    }
+
+    // Battery and blue grid.
+    const batt = at(-0.68)
+    ctx.lineWidth = 4
+    ctx.strokeRect(batt - 26, 30, 52, 28)
+    for (let i = 0; i < 3; i++) ctx.fillRect(batt - 18 + i * 13, 36, 9, 16)
+    ctx.fillStyle = BLUE
+    const grid = at(-0.75)
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 2; j++) {
+        if ((i + j) % 2 === 0) ctx.fillRect(grid - 24 + i * 12, 30 + j * 14, 12, 14)
+      }
+    }
+
+    // Mode switch markings: three position dots above camera, hybrid and scene icons.
+    ;[[-0.9, DARK], [-0.94, DARK], [-0.98, TEAL]].forEach(([x, color]) => {
+      ctx.fillStyle = color as string
+      circle(ctx, at(x as number), 16, 6)
+      ctx.fill()
+    })
+    ctx.fillStyle = DARK
+    const cam = at(-0.87)
+    ctx.fillRect(cam - 22, 40, 44, 26)
+    ctx.fillRect(cam - 8, 34, 16, 8)
+    ctx.fillStyle = '#d8d3ce'
+    circle(ctx, cam, 53, 8)
+    ctx.fill()
+    ctx.strokeStyle = DARK
+    ctx.lineWidth = 4
+    const hy = at(-0.96)
+    ctx.save()
+    ctx.translate(hy, 52)
+    ctx.rotate(-0.35)
+    ctx.strokeRect(-24, -12, 34, 24)
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(hy + 18, 52, 10, -1, 1)
+    ctx.stroke()
+    ctx.fillStyle = TEAL
+    const scene = at(-1.07)
+    ctx.fillRect(scene - 22, 44, 44, 22)
+    ctx.beginPath()
+    ctx.moveTo(scene - 12, 44)
+    ctx.lineTo(scene, 30)
+    ctx.lineTo(scene + 12, 44)
+    ctx.fill()
+    ctx.fillRect(scene + 14, 22, 12, 14)
+  })
+}
