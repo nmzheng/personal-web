@@ -46,7 +46,7 @@ export const site = {
   /** The button that lets visitors take a photo of themselves. */
   tryLabel: 'take a pic',
   /** The photo of you on the camera's screen, e.g. '/photos/nicole.jpg'. Wide photos fit best. */
-  portrait: null as string | null,
+  portrait: '/photos/nicole.jpg' as string | null,
   /**
    * Shown at the top of every screen. Visitors don't see the ones that are
    * still null; `npm run dev` shows them in [brackets].
