@@ -1,5 +1,19 @@
+/** The same shape as the camera's display, so the photo is exactly what was on it. */
 const WIDTH = 1280
-const HEIGHT = 960
+const HEIGHT = 872
+
+/** Fills w by h with the video, mirrored, so it feels like looking in a mirror. */
+export function drawMirrored(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, w: number, h: number) {
+  if (!video.videoWidth) return
+  const scale = Math.max(w / video.videoWidth, h / video.videoHeight)
+  const vw = video.videoWidth * scale
+  const vh = video.videoHeight * scale
+  ctx.save()
+  ctx.translate(w, 0)
+  ctx.scale(-1, 1)
+  ctx.drawImage(video, (w - vw) / 2, (h - vh) / 2, vw, vh)
+  ctx.restore()
+}
 
 /**
  * Takes the current video frame and gives it a light 2000s digital camera
@@ -12,15 +26,7 @@ export function takePhoto(video: HTMLVideoElement): HTMLCanvasElement {
   canvas.height = HEIGHT
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
 
-  // Fill the frame, mirrored like the preview, so the photo is what they saw.
-  const scale = Math.max(WIDTH / video.videoWidth, HEIGHT / video.videoHeight)
-  const w = video.videoWidth * scale
-  const h = video.videoHeight * scale
-  ctx.save()
-  ctx.translate(WIDTH, 0)
-  ctx.scale(-1, 1)
-  ctx.drawImage(video, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h)
-  ctx.restore()
+  drawMirrored(ctx, video, WIDTH, HEIGHT)
 
   // Glow: a tiny copy stretched back up is a blur that works in every browser.
   const small = document.createElement('canvas')

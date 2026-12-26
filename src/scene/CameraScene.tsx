@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
-import { MathUtils, Vector3, type Group, type PerspectiveCamera } from 'three'
+import { MathUtils, Vector3, type CanvasTexture, type Group, type PerspectiveCamera } from 'three'
 import { MODEL_URL } from '../config'
 import { ElphCamera } from '../camera/ElphCamera'
 import { Strap } from '../camera/Strap'
@@ -13,6 +13,8 @@ import { Water } from './Water'
 
 /** Seconds to flip the camera round and move into its screen. */
 const FLIP_TIME = 2.2
+/** Seconds to move from taking a photo into the screen, or back. */
+const GLIDE_TIME = 1
 /** Radians of turn per pixel dragged. */
 const DRAG_SPEED = 0.008
 /** Furthest the camera can be tipped forward or back: straight down at its top or bottom. */
@@ -22,6 +24,9 @@ const CLICK_SLOP = 6
 /** How the camera sits before anyone touches it: turned a little, to show the lens. */
 const REST_TURN = -0.35
 const FOV = 35
+/** Pixels kept free for the menu above and the buttons below while taking a photo. */
+const ROOM_ABOVE = 72
+const ROOM_BELOW = 150
 const WATER_Y = -1.35
 
 /** Height of the view, one unit away from the lens. */
@@ -60,28 +65,45 @@ function screenTexture(portrait: string | null) {
   return texture
 }
 
+type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+
+function paint(texture: CanvasTexture, draw: Draw) {
+  draw(texture.image.getContext('2d')!, texture.image.width, texture.image.height)
+  texture.needsUpdate = true
+}
+
 type Props = {
   open: boolean
+  /** Turned round to take a photo, with `drawScreen` painting its display every frame. */
+  trying: boolean
+  drawScreen: Draw
   arrived: boolean
   portrait: string | null
   onOpen: () => void
   onArrive: () => void
 }
 
-function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
+function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: Props) {
   const tiltGroup = useRef<Group>(null)
   const turnGroup = useRef<Group>(null)
   const floating = useRef<Group>(null)
   // Where the strap's mounting loop is in the world, updated every frame.
   // Starts at LUG so the strap doesn't jump on the first frame.
   const lug = useRef(new Vector3(...LUG))
-  const eye = useRef({ home: new Vector3(), close: new Vector3(), look: new Vector3() })
+  const eye = useRef({ home: new Vector3(), close: new Vector3(), end: new Vector3(), look: new Vector3() })
   // Where dragging has turned (left/right) and tipped (up/down) the camera.
   const drag = useRef({ active: false, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
   // 0 is facing you, 1 is inside the screen.
   const progress = useRef(arrived ? 1 : 0)
   const screen = useMemo(() => screenTexture(portrait), [portrait])
   useEffect(() => () => screen.dispose(), [screen])
+  const viewfinder = useMemo(() => canvasTexture(1024, 698, () => {}), [])
+  useEffect(() => () => viewfinder.dispose(), [viewfinder])
+  const busy = open || trying
+  // Which of the two places the camera is moving to, or coming back from.
+  const toPhoto = useRef(trying)
+  // How far between them it is: 0 at the roll, 1 at taking a photo.
+  const glide = useRef(trying ? 1 : 0)
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -114,7 +136,7 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
   }, [onOpen])
 
   const startDrag = (e: ThreeEvent<PointerEvent>) => {
-    if (open) return
+    if (busy) return
     e.stopPropagation()
     Object.assign(drag.current, { active: true, moved: 0, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
     document.body.style.cursor = 'grabbing'
@@ -129,9 +151,15 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
 
     const step = still ? 1 : delta / FLIP_TIME
     const before = progress.current
-    progress.current = arrived ? 1 : MathUtils.clamp(before + (open ? step : -step), 0, 1)
+    progress.current = arrived ? 1 : MathUtils.clamp(before + (busy ? step : -step), 0, 1)
     const p = progress.current
-    if (open && !arrived && p === 1) onArrive()
+    if (busy) toPhoto.current = trying
+    const spot = toPhoto.current ? 1 : 0
+    // Only needs to glide when it is already turned round.
+    const glideStep = p === 0 || arrived || still ? 1 : delta / GLIDE_TIME
+    glide.current += MathUtils.clamp(spot - glide.current, -glideStep, glideStep)
+    if (open && !arrived && p === 1 && glide.current === 0) onArrive()
+    if (trying) paint(viewfinder, drawScreen)
 
     const flip = MathUtils.smootherstep(p, 0, 0.7)
     const zoom = MathUtils.smootherstep(p, 0.35, 1)
@@ -152,20 +180,28 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
     lug.current.set(...LUG).applyEuler(turnGroup.current.rotation).applyEuler(tiltGroup.current.rotation)
     lug.current.y += floating.current.position.y
 
-    // Start far enough back to fit the whole camera, end with the display covering the window.
-    const { home, close, look } = eye.current
+    // Start far enough back to fit the whole camera. For the roll, end with the display covering the window.
+    const { home, close, end, look } = eye.current
     const aspect = state.size.width / state.size.height
-    // Aiming beside or below it moves it away from the words, so the strap doesn't hang over them.
-    const wide = aspect > 1.2
-    const aimX = wide ? -0.6 : 0
-    const aimY = wide ? -0.24 : -0.5
-    home.set(aimX, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
-    const cover = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
-    close.copy(SCREEN_CENTER)
-    close.z += cover
+    home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
+    const photo = MathUtils.smootherstep(glide.current, 0, 1)
+    end.copy(SCREEN_CENTER)
+    let distance = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
+    if (photo > 0) {
+      // Show the whole back of the camera, or only its display on narrow screens.
+      const wide = aspect > 1
+      const { height } = state.size
+      const free = Math.max(height - ROOM_ABOVE - ROOM_BELOW, height * 0.4)
+      const back = Math.max((1.62 * height) / (free * VIEW), (wide ? 2.8 : 1.98) / (VIEW * aspect))
+      if (wide) end.x *= 1 - photo
+      end.y -= ((ROOM_BELOW - ROOM_ABOVE) / 2 / height) * VIEW * back * photo
+      distance = MathUtils.lerp(distance, back, photo)
+    }
+    close.copy(end)
+    close.z += distance
     const cam = state.camera as PerspectiveCamera
     cam.position.lerpVectors(home, close, zoom)
-    cam.lookAt(look.set(aimX, aimY, 0).lerp(SCREEN_CENTER, zoom))
+    cam.lookAt(look.set(0, -0.12, 0).lerp(end, zoom))
   })
 
   return (
@@ -175,19 +211,19 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
           ref={tiltGroup}
           onPointerDown={startDrag}
           onPointerOver={() => {
-            if (!drag.current.active && !open) document.body.style.cursor = 'pointer'
+            if (!drag.current.active && !busy) document.body.style.cursor = 'pointer'
           }}
           onPointerOut={() => {
             if (!drag.current.active) document.body.style.cursor = ''
           }}
         >
           <group ref={turnGroup}>
-            {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={screen} />}
+            {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={trying ? viewfinder : screen} />}
           </group>
         </group>
       </group>
       {!MODEL_URL && <Strap anchor={lug} body={turnGroup} />}
-      <Water y={WATER_Y - 0.01} rippled={open} />
+      <Water y={WATER_Y - 0.01} rippled={busy} />
     </>
   )
 }

@@ -40,11 +40,11 @@ export type Section = { id: string; title: string; intro: string; photos: Photo[
 
 export const site = {
   greeting: "hey, i'm nicole",
-  intro: "i'm a cs & ai major at mit, welcome!",
+  intro: "i'm a cs & ai major at mit. welcome to my camera roll!",
   /** The button that opens the camera. */
-  openLabel: 'open the camera roll',
+  openLabel: 'flip thru my life',
   /** The button that lets visitors take a photo of themselves. */
-  tryLabel: 'try the camera',
+  tryLabel: 'take a pic',
   /** The photo of you on the camera's screen, e.g. '/photos/nicole.jpg'. Wide photos fit best. */
   portrait: null as string | null,
   /**
@@ -53,9 +53,9 @@ export const site = {
    */
   links: [
     { label: 'github', url: 'https://github.com/nmzheng' },
-    { label: 'linkedin', url: null }, // 'https://www.linkedin.com/in/...'
+    { label: 'linkedin', url: 'https://www.linkedin.com/in/nicolemzheng/' },
     { label: 'resume', url: null }, // '/resume.pdf', with the file in public/
-    { label: 'email', url: null }, // 'mailto:you@example.com'
+    { label: 'email', url: 'mailto:nicolemzheng@gmail.com' },
   ] as { label: string; url: string | null }[],
 }
 
