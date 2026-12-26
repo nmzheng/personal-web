@@ -71,9 +71,10 @@ type Props = {
 function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
   const tiltGroup = useRef<Group>(null)
   const turnGroup = useRef<Group>(null)
-  const strap = useRef<Group>(null)
   const floating = useRef<Group>(null)
-  const lug = useRef(new Vector3())
+  // Where the strap's mounting loop is in the world, updated every frame.
+  // Starts at LUG so the strap doesn't jump on the first frame.
+  const lug = useRef(new Vector3(...LUG))
   const eye = useRef({ home: new Vector3(), close: new Vector3(), look: new Vector3() })
   // Where dragging has turned (left/right) and tipped (up/down) the camera.
   const drag = useRef({ active: false, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
@@ -146,12 +147,10 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
     tiltGroup.current.rotation.x = ease(tiltGroup.current.rotation.x, tilt)
     floating.current.position.y = still ? 0 : Math.sin(state.clock.elapsedTime * 0.9) * 0.035 * (1 - flip)
 
-    // Keep the strap hanging straight down from its mounting loop.
-    if (strap.current) {
-      lug.current.set(...LUG).applyEuler(turnGroup.current.rotation).applyEuler(tiltGroup.current.rotation)
-      strap.current.position.copy(lug.current)
-      strap.current.rotation.y = turnGroup.current.rotation.y
-    }
+    // The strap simulates itself in world space; it just needs to know
+    // where its mounting loop has been turned and floated to.
+    lug.current.set(...LUG).applyEuler(turnGroup.current.rotation).applyEuler(tiltGroup.current.rotation)
+    lug.current.y += floating.current.position.y
 
     // Start far enough back to fit the whole camera, end with the display covering the window.
     const { home, close, look } = eye.current
@@ -182,12 +181,8 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
             {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={screen} />}
           </group>
         </group>
-        {!MODEL_URL && (
-          <group ref={strap}>
-            <Strap />
-          </group>
-        )}
       </group>
+      {!MODEL_URL && <Strap anchor={lug} body={turnGroup} />}
       <Water y={WATER_Y - 0.01} rippled={open} />
     </>
   )
