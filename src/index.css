@@ -1,0 +1,15 @@
+html,
+body {
+  margin: 0;
+  background: #f4f2ee;
+}
+
+/* The 3D view stays pinned to the screen while the page scrolls underneath.
+   It takes pointer input so the camera can be dragged; the mouse wheel still
+   scrolls the page. */
+.stage {
+  position: fixed !important;
+  inset: 0;
+  width: 100vw !important;
+  height: 100vh !important;
+}
