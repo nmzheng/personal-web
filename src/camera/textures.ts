@@ -106,26 +106,23 @@ export function lensFaceTexture() {
 }
 
 /** A round silver button face with a dark rim and an optional icon. */
-export function buttonTexture(icon?: Draw) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    silverDisc(ctx, 128, 128, 128)
-    ctx.strokeStyle = 'rgba(70,64,60,0.9)'
-    ctx.lineWidth = 10
-    circle(ctx, 128, 128, 122)
-    ctx.stroke()
-    icon?.(ctx, w, h)
-  })
+/**
+ * The icon on a back button. The square canvas spans the button's width; the
+ * button itself is a separate silver shape, so only the icon is drawn.
+ */
+export function buttonTexture(icon: Draw) {
+  return canvasTexture(256, 256, (ctx, w, h) => icon(ctx, w, h))
 }
 
-const INK = '#3a3633'
+const INK = '#2e2b29'
 const BLUE = '#3b7cc2'
 
-function centeredText(ctx: CanvasRenderingContext2D, text: string, y: number, px: number) {
+function centeredText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, px: number) {
   ctx.fillStyle = INK
-  ctx.font = `600 ${px}px Helvetica, Arial, sans-serif`
+  ctx.font = `500 ${px}px Helvetica, Arial, sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, 128, y)
+  ctx.fillText(text, x, y)
 }
 
 export const icons: Record<'play' | 'record' | 'wifi' | 'menu' | 'func', Draw> = {
@@ -133,89 +130,136 @@ export const icons: Record<'play' | 'record' | 'wifi' | 'menu' | 'func', Draw> =
     ctx.strokeStyle = BLUE
     ctx.lineWidth = 9
     ctx.beginPath()
-    ctx.roundRect(70, 85, 116, 86, 10)
+    ctx.roundRect(62, 80, 132, 96, 6)
     ctx.stroke()
     ctx.fillStyle = BLUE
     ctx.beginPath()
-    ctx.moveTo(108, 102)
-    ctx.lineTo(108, 154)
-    ctx.lineTo(152, 128)
+    ctx.moveTo(108, 100)
+    ctx.lineTo(108, 156)
+    ctx.lineTo(158, 128)
     ctx.fill()
   },
   record: (ctx) => {
     ctx.fillStyle = '#d6121b'
-    circle(ctx, 128, 128, 42)
+    circle(ctx, 128, 128, 50)
     ctx.fill()
   },
   wifi: (ctx) => {
     ctx.fillStyle = INK
-    circle(ctx, 128, 116, 10)
+    circle(ctx, 128, 114, 11)
     ctx.fill()
-    ctx.fillRect(123, 116, 10, 48)
+    ctx.beginPath()
+    ctx.moveTo(121, 118)
+    ctx.lineTo(135, 118)
+    ctx.lineTo(139, 166)
+    ctx.lineTo(117, 166)
+    ctx.fill()
     ctx.strokeStyle = INK
-    ctx.lineWidth = 8
+    ctx.lineWidth = 9
     ctx.lineCap = 'round'
-    for (const r of [30, 52]) {
+    for (const r of [34, 58]) {
       ctx.beginPath()
-      ctx.arc(128, 116, r, Math.PI * 0.75, Math.PI * 1.25)
+      ctx.arc(128, 114, r, Math.PI * 0.72, Math.PI * 1.28)
       ctx.stroke()
       ctx.beginPath()
-      ctx.arc(128, 116, r, -Math.PI * 0.25, Math.PI * 0.25)
+      ctx.arc(128, 114, r, -Math.PI * 0.28, Math.PI * 0.28)
       ctx.stroke()
     }
   },
-  menu: (ctx) => centeredText(ctx, 'MENU', 130, 58),
+  menu: (ctx) => centeredText(ctx, 'MENU', 128, 130, 64),
   func: (ctx) => {
-    centeredText(ctx, 'FUNC.', 104, 52)
-    centeredText(ctx, 'SET', 158, 52)
+    centeredText(ctx, 'FUNC.', 132, 100, 58)
+    centeredText(ctx, 'SET', 128, 158, 58)
   },
 }
 
-/** The four-way control dial around FUNC./SET, with its labels. */
+/**
+ * The labels on the four-way dial around FUNC./SET. The square canvas spans
+ * the dial's width (0.422 units, so about 1213 px per unit); positions are
+ * measured from the photo of the back.
+ */
 export function dialTexture() {
   return canvasTexture(512, 512, (ctx) => {
-    silverDisc(ctx, 256, 256, 256)
-    ctx.strokeStyle = 'rgba(70,64,60,0.9)'
-    ctx.lineWidth = 16
-    circle(ctx, 256, 256, 246)
-    ctx.stroke()
-    ctx.lineWidth = 8
-    circle(ctx, 256, 256, 200)
-    ctx.stroke()
-
-    ctx.fillStyle = INK
-    ctx.font = '600 64px Helvetica, Arial, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('INFO.', 256, 410)
+    centeredText(ctx, 'INFO.', 256, 422, 62)
 
     // Right: flash bolt.
+    ctx.fillStyle = INK
     ctx.beginPath()
-    ctx.moveTo(418, 196)
-    ctx.lineTo(388, 262)
-    ctx.lineTo(414, 262)
-    ctx.lineTo(398, 318)
-    ctx.lineTo(438, 244)
-    ctx.lineTo(412, 244)
-    ctx.lineTo(430, 196)
+    ctx.moveTo(432, 214)
+    ctx.lineTo(408, 262)
+    ctx.lineTo(430, 262)
+    ctx.lineTo(414, 302)
+    ctx.lineTo(452, 248)
+    ctx.lineTo(430, 248)
+    ctx.lineTo(448, 214)
     ctx.fill()
 
-    // Left: macro flower.
-    for (const [x, y] of [[92, 236], [118, 236], [105, 214]]) {
-      circle(ctx, x, y, 15)
-      ctx.fill()
-    }
-    ctx.fillRect(101, 240, 8, 50)
+    // Left: macro tulip, two petals and a cup on a stem with leaves.
+    ctx.beginPath()
+    ctx.ellipse(66, 236, 12, 18, -0.35, 0, Math.PI * 2)
+    ctx.ellipse(94, 236, 12, 18, 0.35, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(62, 240)
+    ctx.quadraticCurveTo(80, 282, 98, 240)
+    ctx.fill()
+    ctx.fillRect(76, 256, 8, 38)
+    ctx.beginPath()
+    ctx.ellipse(66, 280, 14, 6, 0.6, 0, Math.PI * 2)
+    ctx.ellipse(94, 280, 14, 6, -0.6, 0, Math.PI * 2)
+    ctx.fill()
 
-    // Top: face-frame and book icons.
+    // Top: a person in a focus bracket, and the blue help-book icon.
     ctx.strokeStyle = INK
     ctx.lineWidth = 7
-    ctx.strokeRect(186, 76, 62, 50)
-    circle(ctx, 217, 98, 11)
+    ctx.beginPath()
+    ctx.moveTo(172, 58)
+    ctx.lineTo(160, 58)
+    ctx.lineTo(160, 104)
+    ctx.lineTo(172, 104)
+    ctx.moveTo(234, 58)
+    ctx.lineTo(246, 58)
+    ctx.lineTo(246, 104)
+    ctx.lineTo(234, 104)
+    ctx.stroke()
+    circle(ctx, 203, 72, 11)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.ellipse(203, 100, 22, 14, 0, Math.PI, 0)
     ctx.fill()
     ctx.strokeStyle = BLUE
-    ctx.strokeRect(272, 78, 30, 46)
-    ctx.strokeRect(302, 78, 30, 46)
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.moveTo(311, 66)
+    ctx.quadraticCurveTo(290, 56, 266, 62)
+    ctx.lineTo(266, 100)
+    ctx.quadraticCurveTo(290, 94, 311, 104)
+    ctx.quadraticCurveTo(332, 94, 356, 100)
+    ctx.lineTo(356, 62)
+    ctx.quadraticCurveTo(332, 56, 311, 66)
+    ctx.lineTo(311, 104)
+    ctx.stroke()
+  })
+}
+
+/** The small movie-camera icon printed above the record button. */
+export function movieIconTexture() {
+  return canvasTexture(128, 128, (ctx) => {
+    ctx.fillStyle = '#8f8a86'
+    ctx.beginPath()
+    ctx.roundRect(22, 60, 62, 40, 4)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(84, 80)
+    ctx.lineTo(108, 64)
+    ctx.lineTo(108, 96)
+    ctx.fill()
+    ctx.strokeStyle = '#8f8a86'
+    ctx.lineWidth = 6
+    circle(ctx, 38, 44, 12)
+    ctx.stroke()
+    circle(ctx, 68, 44, 12)
+    ctx.stroke()
   })
 }
 
@@ -242,13 +286,14 @@ export function flashTexture() {
  * The pebbled grey panel on each side. u runs across the camera's depth,
  * v from top to bottom; `extras` draws ports, speaker holes and screws.
  */
-export function sidePanelTexture(extras: Draw) {
-  return canvasTexture(320, 984, (ctx, w, h) => {
-    ctx.beginPath()
-    ctx.roundRect(0, 0, w, h, 44)
-    ctx.clip()
+const GROOVE = '#4a4745'
+
+export function sidePanelTexture(extras: Draw, aspect: number) {
+  // Drawn to the panel's own proportions; its outline comes from the geometry.
+  const h = 984
+  return canvasTexture(Math.round(h * aspect), h, (ctx, w, h) => {
     // Thin dark grooves between the pebbles.
-    ctx.fillStyle = '#4a4745'
+    ctx.fillStyle = GROOVE
     ctx.fillRect(0, 0, w, h)
     // Coarse leather-like pebbles: irregular blobs on a jittered grid, about
     // 15 across the panel as on the real camera. Seeded so it looks the same
@@ -276,7 +321,7 @@ export function sidePanelTexture(extras: Draw) {
         }
         ctx.closePath()
         ctx.fill()
-        ctx.strokeStyle = '#4a4745'
+        ctx.strokeStyle = GROOVE
         ctx.lineWidth = 2.5
         ctx.stroke()
       }
@@ -285,27 +330,73 @@ export function sidePanelTexture(extras: Draw) {
   })
 }
 
+
+/** Lettering pressed into the panel, turned to read downwards (turn 1) or upwards (turn -1). */
+function embossed(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, px: number, turn = 1) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate((turn * Math.PI) / 2)
+  ctx.font = `bold ${px}px Helvetica, Arial, sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  lines.forEach((line, i) => {
+    const ly = (i - (lines.length - 1) / 2) * px * 1.05
+    ctx.fillStyle = 'rgba(150,146,142,0.8)'
+    ctx.fillText(line, 1.5, ly + 1.5)
+    ctx.fillStyle = '#4f4c4a'
+    ctx.fillText(line, 0, ly)
+  })
+  ctx.restore()
+}
+
+/**
+ * What's on each grey panel, positioned as fractions of the panel measured
+ * from the side photos. Across the canvas, the grip side runs from its back
+ * edge forward and the lens side from its front edge back (see
+ * sidePanelGeometry in body.ts).
+ */
 export const sideExtras: Record<'ports' | 'speaker', Draw> = {
-  // Left side (seen from the back, on the screen side): the HDMI / A/V door.
+  // Grip side: the door over the HDMI and A/V ports at the back edge, and its labels.
   ports: (ctx, w, h) => {
     ctx.fillStyle = '#121212'
     ctx.beginPath()
-    ctx.roundRect(w * 0.06, h * 0.36, w * 0.24, h * 0.36, 10)
+    ctx.roundRect(w * 0.02, h * 0.26, w * 0.3, h * 0.44, 8)
     ctx.fill()
+    // Latch tab sticking out of the door.
+    ctx.fillStyle = '#1c1c1c'
+    ctx.beginPath()
+    ctx.roundRect(w * 0.06, h * 0.45, w * 0.36, h * 0.04, 10)
+    ctx.fill()
+    embossed(ctx, ['A/V OUT', 'DIGITAL'], w * 0.57, h * 0.23, 34)
+    embossed(ctx, ['HDMI'], w * 0.58, h * 0.73, 46)
   },
-  // Right side: speaker holes and two screws.
+  // Lens side: two screws, the CE and NFC marks, and the speaker holes.
   speaker: (ctx, w, h) => {
     ctx.fillStyle = '#141414'
+    for (const v of [0.16, 0.89]) {
+      circle(ctx, w * 0.77, h * v, 16)
+      ctx.fill()
+    }
     for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        circle(ctx, w * 0.46 + i * 30, h * 0.78 + j * 30, 9)
+      for (let j = -1.5; j <= 1.5; j++) {
+        ctx.beginPath()
+        ctx.roundRect(w * 0.56 + i * 34 - 7, h * 0.72 + j * 32 - 7, 14, 14, 4)
         ctx.fill()
       }
     }
-    for (const v of [0.2, 0.88]) {
-      circle(ctx, w * 0.8, h * v, 18)
-      ctx.fill()
-    }
+    // On this side the marks read upwards.
+    embossed(ctx, ['CE'], w * 0.57, h * 0.28, 70, -1)
+    // NFC mark: an N in a rounded square.
+    ctx.save()
+    ctx.translate(w * 0.51, h * 0.5)
+    ctx.rotate(-Math.PI / 2)
+    ctx.strokeStyle = '#4f4c4a'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.roundRect(-20, -20, 40, 40, 8)
+    ctx.stroke()
+    ctx.restore()
+    embossed(ctx, ['N'], w * 0.51, h * 0.5, 30, -1)
   },
 }
 
