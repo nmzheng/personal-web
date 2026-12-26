@@ -27,7 +27,7 @@ stickers are in `public/stickers/`. each photo lists which ones start on it and 
 
 - `src/camera/`: the camera model, built in code from the photos in `references/`
 - `src/scene/`: the opening scene, the flip into the screen, and the water
-- `src/booth/`: "try the camera", where visitors take a photo of themselves. it never leaves their device
+- `src/booth/`: "try the camera", where visitors take a photo of themselves on the camera's own display. it never leaves their device
 - `src/roll/`: the camera roll, the opened photo and the stickers
 - `src/index.css`: colours, type and layout
 

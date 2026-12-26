@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { hashFor, placeFromHash, sectionOf, sections, site, type Place } from './content'
+import { Intro } from './Intro'
 import { Links } from './Links'
 import { CameraScene } from './scene/CameraScene'
 import { PhotoBooth } from './booth/PhotoBooth'
+import { useBooth } from './booth/useBooth'
 import { PhotoViewer } from './roll/PhotoViewer'
 import { Roll } from './roll/Roll'
 
@@ -24,6 +26,7 @@ export default function App() {
   const closing = useRef(false)
   const open = target !== null
   const [trying, setTrying] = useState(false)
+  const booth = useBooth(trying)
 
   const show = (index: number | null) => {
     shown.current = index
@@ -52,6 +55,7 @@ export default function App() {
   const openCamera = useCallback(() => {
     history.pushState(null, '', hashFor(START))
     setTarget({ ...START })
+    setTrying(false)
   }, [])
 
   const arrive = useCallback(() => setArrived(true), [])
@@ -91,17 +95,24 @@ export default function App() {
 
   return (
     <>
-      <CameraScene open={open} arrived={arrived} portrait={site.portrait} onOpen={openCamera} onArrive={arrive} />
+      <CameraScene
+        open={open}
+        trying={trying}
+        drawScreen={booth.draw}
+        arrived={arrived}
+        portrait={site.portrait}
+        onOpen={openCamera}
+        onArrive={arrive}
+      />
 
-      <div className="landing" data-visible={!open} inert={open}>
-        <h1>{site.greeting}</h1>
-        <p>{site.intro}</p>
+      <div className="landing" data-visible={!open && !trying} inert={open || trying}>
+        <Intro />
         <div className="actions">
-          <button type="button" onClick={() => setTrying(true)}>
-            {site.tryLabel}
-          </button>
           <button type="button" onClick={openCamera}>
             {site.openLabel}
+          </button>
+          <button type="button" onClick={() => setTrying(true)}>
+            {site.tryLabel}
           </button>
         </div>
       </div>
@@ -132,7 +143,7 @@ export default function App() {
         <Links />
       </nav>
 
-      <PhotoBooth open={trying} onClose={() => setTrying(false)} />
+      <PhotoBooth booth={booth} open={trying} onClose={() => setTrying(false)} onSeePhotos={openCamera} />
       <PhotoViewer index={photo} onChange={changePhoto} />
     </>
   )
