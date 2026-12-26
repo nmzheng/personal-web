@@ -155,13 +155,17 @@ function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
     // Start far enough back to fit the whole camera, end with the display covering the window.
     const { home, close, look } = eye.current
     const aspect = state.size.width / state.size.height
-    home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
+    // Aiming beside or below it moves it away from the words, so the strap doesn't hang over them.
+    const wide = aspect > 1.2
+    const aimX = wide ? -0.6 : 0
+    const aimY = wide ? -0.24 : -0.5
+    home.set(aimX, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
     const cover = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
     close.copy(SCREEN_CENTER)
     close.z += cover
     const cam = state.camera as PerspectiveCamera
     cam.position.lerpVectors(home, close, zoom)
-    cam.lookAt(look.set(0, -0.12, 0).lerp(SCREEN_CENTER, zoom))
+    cam.lookAt(look.set(aimX, aimY, 0).lerp(SCREEN_CENTER, zoom))
   })
 
   return (
