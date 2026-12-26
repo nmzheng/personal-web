@@ -60,24 +60,60 @@ button {
   touch-action: none;
 }
 
-/* Menu */
+/* Menu: only the links on the opening screen, plus the sections inside the roll. */
 .menu {
   position: fixed;
   inset: 0 0 auto;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2.2vw, 2rem);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
   height: var(--menu);
   padding: 0 var(--edge);
   pointer-events: none;
 }
 
 .menu a {
+  display: block;
   padding: 0.6rem 0;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
+}
+
+.menu .home {
+  font-weight: 600;
+}
+
+.menu .home,
+.menu .sections {
+  animation: appear 0.6s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.menu ul {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu .sections {
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+
+.menu .sections a {
+  color: var(--ink-soft);
+}
+
+.menu .sections a[aria-current] {
+  color: var(--ink);
 }
 
 .menu a:hover,
@@ -85,9 +121,26 @@ button {
   text-decoration: underline;
 }
 
-.menu .home {
-  margin-right: auto;
-  font-weight: 600;
+.menu .links {
+  margin: 0 -0.5rem 0 auto;
+}
+
+.menu .links a,
+.menu .links span {
+  display: block;
+  padding: 0.5rem;
+}
+
+.menu .links span {
+  opacity: 0.35;
+  pointer-events: auto;
+}
+
+.menu .links svg {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentColor;
 }
 
 /* Opening screen */
@@ -104,13 +157,23 @@ button {
 }
 
 .landing h1 {
+  text-wrap: balance;
   grid-column: 1 / -1;
   font-size: clamp(2.75rem, 6.5vw, 6rem);
 }
 
 .landing p {
-  max-width: 24rem;
+  max-width: 34rem;
+  align-self: center;
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+  text-wrap: balance;
   color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .landing button,
@@ -174,6 +237,7 @@ button {
 
 /* The further you pull, the deeper the water. */
 .track {
+  position: relative;
   display: flex;
   width: max-content;
   height: 100%;
@@ -287,10 +351,31 @@ button {
   letter-spacing: -0.02em;
 }
 
-.contact {
-  display: flex;
-  gap: 1.25rem;
-  margin-top: 1rem;
+/* Stickers sit above every photo, so they can be dragged anywhere on the roll. */
+.stickers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stickers img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: auto;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  filter: drop-shadow(0 1px 1.5px rgb(20 55 80 / 0.35));
+  transition: filter 0.2s;
+}
+
+.stickers img.held {
+  cursor: grabbing;
+  filter: drop-shadow(0 12px 10px rgb(20 55 80 / 0.3));
 }
 
 /* An opened photo */
@@ -346,7 +431,107 @@ button {
   cursor: default;
 }
 
-@media (max-width: 720px) {
+/* Try the camera */
+.booth {
+  width: min(44rem, calc(100vw - 2rem), calc((100dvh - 13rem) * 4 / 3));
+  min-width: min(18rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--cream);
+}
+
+.booth::backdrop {
+  background: rgb(20 55 80 / 0.55);
+}
+
+.booth .frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #c9dbe4;
+}
+
+.booth video,
+.booth .frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Like a mirror, with a hint of the look the photo will have. */
+.booth video {
+  transform: scaleX(-1);
+  filter: contrast(1.06) saturate(1.1) brightness(1.03);
+}
+
+.booth .message {
+  max-width: 26rem;
+  padding: 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.booth .count {
+  position: relative;
+  color: #fff;
+  font-size: clamp(4rem, 14vw, 7rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 24px rgb(20 55 80 / 0.6);
+}
+
+.booth .flash {
+  position: absolute;
+  inset: 0;
+  background: #fffdf6;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.8s ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
+}
+
+.booth .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.booth .note {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.booth .controls {
+  margin: 0;
+  padding: 0;
+}
+
+.controls a {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--ink);
+  border-radius: 99px;
+  color: var(--cream);
+  background: var(--ink);
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
   :root {
     --menu: 5.75rem;
   }
@@ -354,7 +539,7 @@ button {
   .menu {
     flex-wrap: wrap;
     align-content: center;
-    gap: 0 1rem;
+    gap: 0;
     font-size: 0.9375rem;
   }
 
@@ -362,8 +547,16 @@ button {
     padding: 0.35rem 0;
   }
 
-  .menu .home {
+  .menu .sections {
+    order: 1;
+    gap: clamp(0.7rem, 3.6vw, 1.5rem);
     width: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .landing button {
+    padding: 0.6rem 0.8rem;
   }
 
   .landing {
@@ -389,6 +582,7 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
 }

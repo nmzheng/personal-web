@@ -29,33 +29,46 @@ const VIEW = 2 * Math.tan(MathUtils.degToRad(FOV / 2))
 /** Middle of the display once the camera has been turned to show its back. */
 const SCREEN_CENTER = new Vector3(-SCREEN.position[0], SCREEN.position[1], -SCREEN.position[2])
 
-/** What the display shows: the first thing you see in the roll. */
-function screenTexture(title: string) {
-  return canvasTexture(1024, 698, (ctx, w, h) => {
-    ctx.fillStyle = '#f6f1e6'
+/** What the display shows: the photo of you, or a drawn stand-in until there is one. */
+function screenTexture(portrait: string | null) {
+  const texture = canvasTexture(1536, 1047, (ctx, w, h) => {
+    ctx.fillStyle = '#c9dbe4'
     ctx.fillRect(0, 0, w, h)
-    ctx.strokeStyle = 'rgba(95,143,174,0.45)'
-    ctx.lineWidth = 3
-    for (let r = 60; r < 700; r += 48) {
-      ctx.beginPath()
-      ctx.arc(w * 0.72, h * 0.6, r, 0, Math.PI * 2)
-      ctx.stroke()
-    }
+    if (portrait) return
+    ctx.fillStyle = '#7fa5bc'
+    ctx.beginPath()
+    ctx.arc(w / 2, h * 0.4, h * 0.17, 0, Math.PI * 2)
+    ctx.ellipse(w / 2, h * 1.02, h * 0.36, h * 0.38, 0, 0, Math.PI * 2)
+    ctx.fill()
     ctx.fillStyle = '#143750'
-    ctx.font = "500 120px 'Familjen Grotesk Variable', sans-serif"
-    ctx.fillText(title, 64, h * 0.5)
+    ctx.font = '500 52px Helvetica, Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('[a photo of you]', w / 2, h * 0.9)
   })
+  if (portrait) {
+    const image = new Image()
+    image.onload = () => {
+      const { width: w, height: h } = texture.image
+      const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight)
+      const [iw, ih] = [image.naturalWidth * scale, image.naturalHeight * scale]
+      // Tall photos lose more from the bottom than the top, to keep the face in.
+      texture.image.getContext('2d')!.drawImage(image, (w - iw) / 2, (h - ih) * 0.3, iw, ih)
+      texture.needsUpdate = true
+    }
+    image.src = portrait
+  }
+  return texture
 }
 
 type Props = {
   open: boolean
   arrived: boolean
-  screenTitle: string
+  portrait: string | null
   onOpen: () => void
   onArrive: () => void
 }
 
-function Rig({ open, arrived, screenTitle, onOpen, onArrive }: Props) {
+function Rig({ open, arrived, portrait, onOpen, onArrive }: Props) {
   const tiltGroup = useRef<Group>(null)
   const turnGroup = useRef<Group>(null)
   const strap = useRef<Group>(null)
@@ -66,7 +79,7 @@ function Rig({ open, arrived, screenTitle, onOpen, onArrive }: Props) {
   const drag = useRef({ active: false, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
   // 0 is facing you, 1 is inside the screen.
   const progress = useRef(arrived ? 1 : 0)
-  const screen = useMemo(() => screenTexture(screenTitle), [screenTitle])
+  const screen = useMemo(() => screenTexture(portrait), [portrait])
   useEffect(() => () => screen.dispose(), [screen])
 
   useEffect(() => {

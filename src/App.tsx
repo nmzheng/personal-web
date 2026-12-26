@@ -1,108 +1,139 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
-import { sections, site } from './content'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { hashFor, placeFromHash, sectionOf, sections, site, type Place } from './content'
+import { Links } from './Links'
 import { CameraScene } from './scene/CameraScene'
+import { PhotoBooth } from './booth/PhotoBooth'
 import { PhotoViewer } from './roll/PhotoViewer'
 import { Roll } from './roll/Roll'
 
-/** The section named in the address (#projects), or null for the camera. */
-function sectionFromUrl() {
-  const id = window.location.hash.slice(1)
-  return sections.some((s) => s.id === id) ? id : null
-}
+const START: Place = { section: sections[0].id, photo: null }
+
+/** Let the browser handle clicks that open a new tab or window. */
+const opensElsewhere = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey
 
 export default function App() {
-  const [target, setTarget] = useState(() => {
-    const id = sectionFromUrl()
-    return id ? { id } : null
-  })
+  // Where the roll was last sent, or null for the camera.
+  const [target, setTarget] = useState(() => placeFromHash(window.location.hash))
   // True once we are inside the camera's screen and the roll has taken over.
-  // A link straight to a section starts there.
+  // A link straight to a section or story starts there.
   const [arrived, setArrived] = useState(target !== null)
-  const [current, setCurrent] = useState(target?.id ?? sections[0].id)
-  const [photo, setPhoto] = useState<number | null>(null)
+  const [current, setCurrent] = useState(target?.section ?? START.section)
+  const [photo, setPhoto] = useState(target?.photo ?? null)
+  // The same as `photo`, but readable straight away inside event handlers.
+  const shown = useRef(photo)
+  const closing = useRef(false)
   const open = target !== null
+  const [trying, setTrying] = useState(false)
+
+  const show = (index: number | null) => {
+    shown.current = index
+    setPhoto(index)
+  }
 
   // The browser's back and forward buttons.
   useEffect(() => {
     const onPop = () => {
-      const id = sectionFromUrl()
-      setTarget(id ? { id } : null)
-      setArrived(id !== null)
-      setPhoto(null)
+      // Closing a story goes back a step; the roll should stay where it is.
+      if (closing.current) {
+        closing.current = false
+        return
+      }
+      const place = placeFromHash(window.location.hash)
+      const story = shown.current !== null || (place?.photo ?? null) !== null
+      show(place?.photo ?? null)
+      setTarget((was) => (place && was && story ? was : place))
+      setArrived(place !== null)
+      setTrying(false)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   const openCamera = useCallback(() => {
-    const { id } = sections[0]
-    history.pushState(null, '', `#${id}`)
-    setTarget({ id })
+    history.pushState(null, '', hashFor(START))
+    setTarget({ ...START })
   }, [])
 
   const arrive = useCallback(() => setArrived(true), [])
 
-  // Menu links skip the flip, for people in a hurry.
-  const goTo = (e: MouseEvent, id: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+  const goTo = (e: MouseEvent, section: string) => {
+    if (opensElsewhere(e)) return
     e.preventDefault()
-    if (sectionFromUrl() !== id) history.pushState(null, '', `#${id}`)
-    setTarget({ id })
-    setArrived(true)
+    const place = { section, photo: null }
+    if (window.location.hash !== hashFor(place)) history.pushState(null, '', hashFor(place))
+    setTarget(place)
   }
 
   const goHome = (e: MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    if (opensElsewhere(e)) return
     e.preventDefault()
-    if (!open) return
     history.pushState(null, '', window.location.pathname)
     setTarget(null)
     setArrived(false)
   }
 
+  // Each story has its own address, so it can be shared.
+  const changePhoto = (index: number | null) => {
+    const was = shown.current
+    if (index === was) return
+    show(index)
+    if (index !== null) {
+      const url = hashFor({ section: sectionOf(index), photo: index })
+      if (was === null) history.pushState({ story: true }, '', url)
+      else history.replaceState(history.state, '', url)
+    } else if (history.state?.story) {
+      closing.current = true
+      history.back()
+    } else {
+      history.replaceState(null, '', hashFor({ section: sectionOf(was!), photo: null }))
+    }
+  }
+
   return (
     <>
-      <CameraScene
-        open={open}
-        arrived={arrived}
-        screenTitle={sections[0].title}
-        onOpen={openCamera}
-        onArrive={arrive}
-      />
+      <CameraScene open={open} arrived={arrived} portrait={site.portrait} onOpen={openCamera} onArrive={arrive} />
 
       <div className="landing" data-visible={!open} inert={open}>
         <h1>{site.greeting}</h1>
         <p>{site.intro}</p>
-        <button type="button" onClick={openCamera}>
-          open the camera
-        </button>
+        <div className="actions">
+          <button type="button" onClick={() => setTrying(true)}>
+            {site.tryLabel}
+          </button>
+          <button type="button" onClick={openCamera}>
+            {site.openLabel}
+          </button>
+        </div>
       </div>
 
-      <Roll
-        visible={open && arrived}
-        target={target ?? { id: sections[0].id }}
-        onSection={setCurrent}
-        onPhoto={setPhoto}
-      />
+      <Roll visible={open && arrived} target={target ?? START} onSection={setCurrent} onPhoto={changePhoto} />
 
       <nav className="menu" aria-label="Main">
-        <a className="home" href="./" onClick={goHome}>
-          nicole zheng
-        </a>
-        {sections.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            aria-current={open && arrived && current === s.id ? 'true' : undefined}
-            onClick={(e) => goTo(e, s.id)}
-          >
-            {s.title}
-          </a>
-        ))}
-        {site.resume && <a href={site.resume}>resume</a>}
+        {open && arrived && (
+          <>
+            <a className="home" href="./" onClick={goHome}>
+              nicole zheng
+            </a>
+            <ul className="sections">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    aria-current={current === s.id ? 'true' : undefined}
+                    onClick={(e) => goTo(e, s.id)}
+                  >
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <Links />
       </nav>
 
-      <PhotoViewer index={photo} onChange={setPhoto} />
+      <PhotoBooth open={trying} onClose={() => setTrying(false)} />
+      <PhotoViewer index={photo} onChange={changePhoto} />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { allPhotos } from '../content'
 import { PhotoImage } from './PhotoImage'
 
@@ -8,6 +8,7 @@ type Props = { index: number | null; onChange: (index: number | null) => void }
 export function PhotoViewer({ index, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOpen = index !== null
+  const [copied, setCopied] = useState<number | null>(null)
 
   useEffect(() => {
     if (isOpen) dialog.current?.showModal()
@@ -53,6 +54,17 @@ export function PhotoViewer({ index, onChange }: Props) {
               </button>
               <button type="button" disabled={index === allPhotos.length - 1} onClick={() => step(1)}>
                 next
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(window.location.href).then(
+                    () => setCopied(index),
+                    () => window.prompt('Copy this link', window.location.href),
+                  )
+                }}
+              >
+                {copied === index ? 'copied' : 'copy link'}
               </button>
               <button type="button" onClick={() => onChange(null)}>
                 close
