@@ -1,12 +1,11 @@
 import {
-  ExtrudeGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
   Shape,
   ShapeGeometry,
   Vector2,
-  type BufferGeometry,
 } from "three";
 import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
  * The camera body's dimensions and shape, measured from the photos in
@@ -24,109 +23,279 @@ export const BACK = -D / 2;
 export const TOP = H / 2;
 
 /**
- * Seen from above, the body is deeper on the lens side than on the grip side.
- * The front half is scaled by up to this much at each end.
+ * Seen from above, the front is level around the lens, then slopes back
+ * towards the grip, and a little at the very end on the lens side.
  */
-const TAPER = 0.15;
+const GRIP_TAPER = 0.26;
+const LENS_TAPER = 0.06;
+
+/** Where the lens comes out, and how far the front swells up around it. */
+export const LENS_X = 0.295;
+const SWELL = 0.036;
 
 /** Rounding of the left and right ends. */
-const END_ROUND = 0.05;
+const END_ROUND = 0.03;
 
 /** The top is highest at the screen side and slopes down this much towards the lens side. */
 const TOP_DROP = 0.03;
 
-/** Corner radii of the side profile, before the end rounding adds END_ROUND to each. */
-const R_FRONT_TOP = 0.1;
-const R_BACK_TOP = 0.05;
-const R_FRONT_BOTTOM = 0.1;
-const R_BACK_BOTTOM = 0.05;
+/**
+ * The side profile's corners: how far each reaches along the depth (z) and the
+ * height (y), and how much the front face bows. The front is flat nearly to its
+ * edges, as in references/back.png (which shows the front), and the back is
+ * flat with crisp edges all the way along, as in references/front.png (which
+ * shows the back). The ends are only slightly rounder than the middle.
+ */
+const FRONT_CORNER = {
+  middle: { z: 0.12, y: 0.13, bow: 0.006 },
+  end: { z: 0.135, y: 0.16, bow: 0.01 },
+};
+const BACK_CORNER = {
+  middle: { z: 0.04, y: 0.04 },
+  end: { z: 0.04, y: 0.045 },
+  /** The grey panels on the ends are rounder than the silver around them. */
+  panel: { z: 0.12, y: 0.15 },
+};
 
 /** Where the front face is at a given x. */
 export function frontZ(x: number) {
   return FRONT * taperScale(x);
 }
 
-/** Turn of the front face about the vertical axis, caused by the taper. */
-export const FRONT_ANGLE = -Math.atan((FRONT * TAPER) / (W / 2));
-
 /**
  * The top's high point, at the back (screen side), and how far the top tips
  * forward from there. Parts on top are tipped about this point to match.
  */
-export const TOP_PIVOT_Z = BACK + END_ROUND + R_BACK_TOP;
-const TOP_FRONT_Z = FRONT - END_ROUND - R_FRONT_TOP;
+export const TOP_PIVOT_Z = BACK + BACK_CORNER.middle.z;
+const TOP_FRONT_Z = FRONT - FRONT_CORNER.middle.z;
 export const TOP_TILT = Math.atan(TOP_DROP / (TOP_FRONT_Z - TOP_PIVOT_Z));
 
-/** The display on the back. */
+/**
+ * The back is thicker behind the screen. It steps in by STEP on the grip side,
+ * where the buttons are, and a little at the lens-side end. Each step slopes
+ * down between two x positions.
+ */
+export const STEP = 0.028;
+const GRIP_STEP = { from: -0.733, to: -0.772 };
+const LENS_STEP = { from: 1.19, to: 1.228, depth: 0.02 };
+
+/** 0 at `from`, 1 at `to`, easing in between. */
+function ramp(x: number, from: number, to: number) {
+  const t = Math.min(Math.max((x - from) / (to - from), 0), 1);
+  return t * t * (3 - 2 * t);
+}
+
+const gripStep = (x: number) => ramp(x, GRIP_STEP.from, GRIP_STEP.to);
+const lensStep = (x: number) => ramp(x, LENS_STEP.from, LENS_STEP.to);
+
+/** How much the steps scale the back half at a given x. */
+function backScale(x: number) {
+  return 1 + (STEP * gripStep(x) + LENS_STEP.depth * lensStep(x)) / BACK;
+}
+
+/** Where the back face is at a given x. */
+export function backZ(x: number) {
+  return BACK * backScale(x);
+}
+
+/**
+ * The rectangle the display sits in, standing up from the back and covering
+ * nearly all of the thicker part, as measured from references/front.png. It
+ * goes `depth` into the body, so no gap shows where the back's edges round off.
+ */
+export const SCREEN_FRAME = { x: 0.2275, y: -0.008, w: 1.911, h: 1.345, height: 0.014, depth: 0.04 };
+
+/** The display itself. */
 export const SCREEN: { position: [number, number, number]; size: [number, number] } = {
-  position: [0.24, -0.015, BACK - 0.0105],
-  size: [1.79, 1.22],
+  position: [SCREEN_FRAME.x, SCREEN_FRAME.y, BACK - SCREEN_FRAME.height - 0.001],
+  size: [1.825, 1.244],
 }
 
 /** The strap's mounting loop, on the grip side near the back, beside the port door. */
 export const LUG: [number, number, number] = [-W / 2 - 0.02, -0.1, -0.15];
 
-/**
- * The side profile (z across, y up), inset by END_ROUND because the rounded
- * ends grow the outline back out by that much. `inset` shrinks it further, for
- * the grey panel on each side.
- */
-function sideProfile(inset = 0) {
-  const e = END_ROUND + inset;
-  const zf = FRONT - e;
-  const zb = BACK + e;
-  const yt = TOP - e;
-  const yb = -TOP + e;
-  const rft = Math.max(R_FRONT_TOP - inset, 0.005);
-  const rbt = Math.max(R_BACK_TOP - inset, 0.005);
-  const rfb = Math.max(R_FRONT_BOTTOM - inset, 0.005);
-  const rbb = Math.max(R_BACK_BOTTOM - inset, 0.005);
+/** Points round each corner, and along the front face. */
+const CORNER_POINTS = 14;
+const FACE_POINTS = 72;
+/** Points along each flat stretch of the top and bottom, so the shine runs smoothly into the corners. */
+const FLAT_POINTS = 10;
 
-  const s = new Shape();
-  s.moveTo(zf - rfb, yb);
-  s.quadraticCurveTo(zf, yb, zf, yb + rfb);
-  s.lineTo(zf, yt - TOP_DROP - rft);
-  s.quadraticCurveTo(zf, yt - TOP_DROP, zf - rft, yt - TOP_DROP);
-  s.lineTo(zb + rbt, yt);
-  s.quadraticCurveTo(zb, yt, zb, yt - rbt);
-  s.lineTo(zb, yb + rbb);
-  s.quadraticCurveTo(zb, yb, zb + rbb, yb);
-  s.closePath();
-  return s;
+type Outline = { p: Vector2; n: Vector2 }[];
+
+/**
+ * The outline seen from the side (z across, y up), as points with their outward
+ * normals, before the taper and the steps. `front` and `back` go from 0, the
+ * middle's corners, to 1, the ends'. It always has the same number of points,
+ * so cross-sections can be joined up.
+ */
+function sideOutline(front: number, back: number, backCorner?: { z: number; y: number }): Outline {
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const { middle: fm, end: fe } = FRONT_CORNER;
+  const { middle: bm, end: be } = BACK_CORNER;
+  const f = { z: mix(fm.z, fe.z, front), y: mix(fm.y, fe.y, front), bow: mix(fm.bow, fe.bow, front) };
+  const b = backCorner ?? { z: mix(bm.z, be.z, back), y: mix(bm.y, be.y, back) };
+  const face = (y: number) => FRONT - f.bow * (y / TOP) ** 2;
+  const slope = TOP_DROP / (TOP_FRONT_Z - TOP_PIVOT_Z);
+  const top = (z: number) => TOP - slope * (z - TOP_PIVOT_Z);
+
+  const pts: Vector2[] = [];
+  /** Points from one depth to another along the top or bottom, without the last. */
+  const flat = (from: number, to: number, y: (z: number) => number, skipFirst = false) => {
+    for (let i = skipFirst ? 1 : 0; i < FLAT_POINTS; i++) {
+      const z = mix(from, to, i / FLAT_POINTS);
+      pts.push(new Vector2(z, y(z)));
+    }
+  };
+  // The top and bottom each have a point at z = 0, where the scaling of the
+  // front half meets the back half's.
+  flat(0, face(-TOP) - f.z, () => -TOP);
+  const quarter = (i: number) => (i / CORNER_POINTS) * (Math.PI / 2);
+  for (let i = 0; i <= CORNER_POINTS; i++) {
+    const a = quarter(i);
+    const y = -TOP + f.y * (1 - Math.sin(Math.PI / 2 - a));
+    pts.push(new Vector2(face(y) - f.z * (1 - Math.sin(a)), y));
+  }
+  const faceEnd = TOP - f.y;
+  const faceTop = top(face(faceEnd)) - f.y;
+  for (let i = 1; i < FACE_POINTS; i++) {
+    const t = i / FACE_POINTS;
+    pts.push(new Vector2(face(mix(-faceEnd, faceEnd, t)), mix(-faceEnd, faceTop, t)));
+  }
+  for (let i = 0; i <= CORNER_POINTS; i++) {
+    const a = quarter(i);
+    const z = face(faceEnd + f.y * Math.sin(a)) - f.z * (1 - Math.cos(a));
+    pts.push(new Vector2(z, top(z) - f.y * (1 - Math.sin(a))));
+  }
+  flat(face(TOP) - f.z, 0, top, true);
+  flat(0, BACK + b.z, top);
+  for (let i = 0; i <= CORNER_POINTS; i++) {
+    const a = quarter(i);
+    const z = BACK + b.z * (1 - Math.sin(a));
+    // Carries on along the top's slope, so there's no ledge where the corner starts.
+    pts.push(new Vector2(z, top(z) - b.y * (1 - Math.cos(a))));
+  }
+  for (let i = 0; i <= CORNER_POINTS; i++) {
+    const a = quarter(i);
+    pts.push(new Vector2(BACK + b.z * (1 - Math.cos(a)), -TOP + b.y * (1 - Math.sin(a))));
+  }
+  flat(BACK + b.z, 0, () => -TOP, true);
+  return pts.map((p, i) => {
+    const prev = pts[(i - 1 + pts.length) % pts.length];
+    const next = pts[(i + 1) % pts.length];
+    // The outline runs anticlockwise, so the outward normal is to the right.
+    return { p, n: new Vector2(next.y - prev.y, prev.x - next.x).normalize() };
+  });
+}
+
+/** How much of the ends' rounder corners there is at a given x. */
+const frontEnd = (x: number) => ramp(Math.abs(x), x > 0 ? 1.08 : 0.75, W / 2 - END_ROUND);
+const backEnd = (x: number) => gripStep(x) + lensStep(x);
+
+/** How far the surface has turned in at the rounded left and right ends. */
+function endInset(x: number) {
+  const t = Math.min(Math.max((Math.abs(x) - (W / 2 - END_ROUND)) / END_ROUND, 0), 1);
+  return END_ROUND * (1 - Math.sqrt(1 - t * t));
+}
+
+/** A point on the side outline moved in by `inset`, or by `back` of that where it faces the back. */
+function moveIn({ p, n }: Outline[number], inset: number, back = 1) {
+  return new Vector2(p.x - n.x * inset * (n.x < 0 ? back : 1), p.y - n.y * inset);
 }
 
 /** How much the taper scales the front half at a given x. */
 function taperScale(x: number) {
-  return 1 + (TAPER * x) / (W / 2);
+  const grip = Math.max(-0.3 - x, 0) / (W / 2 - 0.3);
+  const lens = Math.max(x - 0.85, 0) / (W / 2 - 0.85);
+  // The grip side bends into its slope, then runs straight.
+  return 1 - (GRIP_TAPER * 1.15 * grip * grip) / (grip + 0.15) - LENS_TAPER * lens * lens;
+}
+
+/** How far the front swells out at (x, y) around the lens, for a point at `depth` on the side profile. */
+function swell(x: number, y: number, depth: number) {
+  // Only the front face; the top and bottom keep their shape, and the flash sits level.
+  const flash = ramp(x, 0.52, 0.67) * ramp(y, 0.44, 0.56);
+  return SWELL * ramp(Math.hypot(x - LENS_X, y), 0.8, 0.61) * ramp(depth, 0.17, 0.235) * (1 - flash);
+}
+
+/** Depth on the straight side profile that ends up at world depth z, at a given x. */
+function profileZ(x: number, z: number) {
+  return z / (z > 0 ? taperScale(x) : backScale(x));
+}
+
+/** The cross-section at x, as [y, z] points in the same order at every x. */
+function crossSection(x: number): [number, number][] {
+  const inset = endInset(x);
+  return sideOutline(frontEnd(x), backEnd(x)).map((point) => {
+    // The back rounds off half as much, so it stays flat right up to the ends.
+    const { x: z, y } = moveIn(point, inset, 0.5);
+    return [y, z * (z > 0 ? taperScale(x) : backScale(x)) + swell(x, y, z)];
+  });
 }
 
 export function bodyGeometry(): BufferGeometry {
-  const e = END_ROUND;
-  const length = W - 2 * e;
-  const extruded = new ExtrudeGeometry(sideProfile(), {
-    depth: length,
-    bevelEnabled: true,
-    bevelThickness: e,
-    bevelSize: e,
-    bevelSegments: 10,
-    curveSegments: 24,
+  // Cross-sections from the grip end to the lens end: evenly spaced, and
+  // closer together across the steps in the back and round the ends.
+  const straight = W / 2 - END_ROUND;
+  const rounded = Array.from({ length: 12 }, (_, i) => straight + END_ROUND * Math.sin(((i + 1) / 12) * (Math.PI / 2)));
+  const sections = rounded.map((x) => -x).reverse();
+  const stretch = (from: number, to: number, spacing: number) => {
+    const count = Math.ceil((to - from) / spacing);
+    for (let i = 0; i < count; i++) sections.push(from + ((to - from) * i) / count);
+  };
+  stretch(-straight, GRIP_STEP.to, 0.016);
+  stretch(GRIP_STEP.to, GRIP_STEP.from, 0.0035);
+  stretch(GRIP_STEP.from, LENS_STEP.from, 0.016);
+  stretch(LENS_STEP.from, straight, 0.0035);
+  sections.push(straight, ...rounded);
+
+  const positions: number[] = [];
+  const outlines = sections.map(crossSection);
+  sections.forEach((x, i) => {
+    for (const [y, z] of outlines[i]) positions.push(x, y, z);
   });
-  // Extrusion runs along z; centre it and turn it so it runs along x.
-  extruded.translate(0, 0, -length / 2);
-  extruded.rotateY(-Math.PI / 2);
-
-  // Weld the pieces so the normals can be smoothed across them.
-  extruded.deleteAttribute("normal");
-  extruded.deleteAttribute("uv");
-  const geometry = mergeVertices(extruded);
-  extruded.dispose();
-
-  const pos = geometry.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    if (z > 0) pos.setZ(i, z * taperScale(pos.getX(i)));
+  const around = positions.length / 3 / sections.length;
+  const index: number[] = [];
+  for (let i = 0; i < sections.length - 1; i++) {
+    for (let j = 0; j < around; j++) {
+      const k = (j + 1) % around;
+      const [a, b] = [i * around + j, i * around + k];
+      index.push(a, a + around, b, b, a + around, b + around);
+    }
   }
+  // Close the two ends, fanning out from a point in the middle of each.
+  for (const [section, x] of [[0, -W / 2], [sections.length - 1, W / 2]]) {
+    const centre = positions.length / 3;
+    positions.push(x, 0, 0);
+    for (let j = 0; j < around; j++) {
+      const [a, b] = [section * around + j, section * around + ((j + 1) % around)];
+      index.push(centre, ...(x < 0 ? [a, b] : [b, a]));
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
   geometry.computeVertexNormals();
+
+  // Away from the rounded ends, take the normals from the shape itself rather
+  // than from the triangles, whose edges would show as faint lines in the shine.
+  const normals = geometry.attributes.normal;
+  const h = 0.006;
+  sections.forEach((x, i) => {
+    if (Math.abs(x) > straight - h) return;
+    const here = outlines[i];
+    const [before, after] = [crossSection(x - h), crossSection(x + h)];
+    for (let j = 0; j < around; j++) {
+      const [y0, z0] = here[(j - 1 + around) % around];
+      const [y1, z1] = here[(j + 1) % around];
+      const [dy, dz] = [y1 - y0, z1 - z0];
+      const slopeY = (after[j][0] - before[j][0]) / (2 * h);
+      const slopeZ = (after[j][1] - before[j][1]) / (2 * h);
+      const n = [dz * slopeY - dy * slopeZ, -dz, dy];
+      const length = Math.hypot(...n);
+      normals.setXYZ(i * around + j, n[0] / length, n[1] / length, n[2] / length);
+    }
+  });
   return geometry;
 }
 
@@ -135,21 +304,23 @@ export function bodyGeometry(): BufferGeometry {
  * Shape x is world x; shape y is world -z (so negative y is towards the lens).
  */
 
-/** A rectangle with separate corner radii at its lens-side (+x) and grip-side (-x) ends. */
+/** A rectangle with its own corner radius and front edge at its lens-side (+x) and grip-side (-x) ends. */
 function endRoundedRect(
   xLens: number,
   xGrip: number,
   zFront: number,
+  zFrontGrip: number,
   zBack: number,
   rLens: number,
   rGrip: number,
 ) {
   const f = -zFront;
+  const fg = -zFrontGrip;
   const b = -zBack;
   const s = new Shape();
   s.moveTo(xLens - rLens, f);
-  s.lineTo(xGrip + rGrip, f);
-  s.quadraticCurveTo(xGrip, f, xGrip, f + rGrip);
+  s.lineTo(xGrip + rGrip, fg);
+  s.quadraticCurveTo(xGrip, fg, xGrip, fg + rGrip);
   s.lineTo(xGrip, b - rGrip);
   s.quadraticCurveTo(xGrip, b, xGrip + rGrip, b);
   s.lineTo(xLens - rLens, b);
@@ -167,26 +338,36 @@ export function topZ(z: number) {
   return (z * D) / 0.57;
 }
 
+/** Where the parts on the top stop at each end, just before the edge rounds off. */
+export const TOP_END = W / 2 - END_ROUND - 0.004;
+
 /** Back edge of the control recess; the seam between the front and back shells runs along it. */
 export const SEAM_Z = topZ(-0.125);
 
+/** Front edge of the silver bar between the shells, which runs from the recess to the lens-side end. */
+export const BAR_Z = SEAM_Z + 0.046;
+
 /**
- * The recess the controls sit in. Its sloping silver wall sweeps in from the
+ * The recess the controls sit in, up to where it narrows into the silver bar. Its sloping silver wall sweeps in from the
  * lens side in an S-curve and runs to a rounded end at the grip.
  */
 export function controlRecessShape() {
-  const front = -topZ(0.17);
+  // The front edge follows the front of the body, closer to the back at the grip.
+  const front = -0.138;
+  const frontGrip = -0.095;
   const back = -SEAM_Z;
-  const end = -1.19;
-  const r = 0.07;
+  const end = -TOP_END;
+  const r = 0.02;
   const s = new Shape();
   s.moveTo(0.12, front);
-  s.lineTo(end + r, front);
-  s.quadraticCurveTo(end, front, end, front + r);
+  s.lineTo(-0.3, front);
+  s.lineTo(end + r, frontGrip);
+  s.quadraticCurveTo(end, frontGrip, end, frontGrip + r);
   s.lineTo(end, back - r);
   s.quadraticCurveTo(end, back, end + r, back);
-  s.lineTo(0.48, back);
-  s.bezierCurveTo(0.33, back, 0.26, front, 0.12, front);
+  s.lineTo(0.5, back);
+  s.lineTo(0.5, -BAR_Z);
+  s.bezierCurveTo(0.34, -BAR_Z, 0.27, front, 0.12, front);
   return s;
 }
 
@@ -195,7 +376,8 @@ export function controlPanelShape(grow = 0) {
   return endRoundedRect(
     0.185 + grow,
     -1.167 - grow,
-    topZ(0.107) + grow,
+    0.108 + grow,
+    0.066 + grow,
     topZ(-0.103) - grow,
     0.09,
     0.05,
@@ -203,64 +385,96 @@ export function controlPanelShape(grow = 0) {
 }
 
 /*
+ * The bottom, measured from references/bottom.png at 2576 px wide. In that
+ * photo +x is to the left and the screen side is at the top.
+ */
+
+/** Photo pixels per unit. */
+export const BOTTOM_SCALE = 990;
+
+/** The part of the photo the markings on the bottom cover, in its pixels. */
+export const BOTTOM_PHOTO = { left: 85, right: 2460, top: 92, bottom: 500 };
+
+/** World x and z of a point in the photo, where the back of the screen is at y = 78. */
+export function bottomPoint(px: number, py: number) {
+  return { x: W / 2 - (px - 35) / BOTTOM_SCALE, z: BACK - SCREEN_FRAME.height + (py - 78) / BOTTOM_SCALE };
+}
+
+/*
  * The body's outer surface, for laying flat parts onto it so they follow its
  * rounded edges instead of floating over them.
  */
-
-/**
- * The profile grown by END_ROUND (the body's outline seen from the side), as
- * points with their outward normals.
- */
-const outline = (() => {
-  const pts = sideProfile().getPoints(32);
-  if (pts[0].equals(pts[pts.length - 1])) pts.pop();
-  return pts.map((p, i) => {
-    const prev = pts[(i - 1 + pts.length) % pts.length];
-    const next = pts[(i + 1) % pts.length];
-    // The profile runs anticlockwise, so the outward normal is to the right.
-    const n = new Vector2(next.y - prev.y, prev.x - next.x).normalize();
-    return { p: p.clone().addScaledVector(n, END_ROUND), n };
-  });
-})();
 
 /** Linear lookup through points sorted by `key`. */
 function lookup(points: Vector2[], key: "x" | "y", value: "x" | "y") {
   const sorted = [...points].sort((a, b) => a[key] - b[key]);
   return (k: number) => {
     if (k <= sorted[0][key]) return sorted[0][value];
-    for (let i = 1; i < sorted.length; i++) {
-      const a = sorted[i - 1];
-      const b = sorted[i];
-      if (k <= b[key]) {
-        const t = (k - a[key]) / (b[key] - a[key] || 1);
-        return a[value] + (b[value] - a[value]) * t;
-      }
+    if (k >= sorted[sorted.length - 1][key]) return sorted[sorted.length - 1][value];
+    // Halve the range until k is between two neighbours; this runs a lot.
+    let low = 0;
+    let high = sorted.length - 1;
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (sorted[middle][key] < k) low = middle;
+      else high = middle;
     }
-    return sorted[sorted.length - 1][value];
+    const a = sorted[low];
+    const b = sorted[high];
+    const t = (k - a[key]) / (b[key] - a[key] || 1);
+    return a[value] + (b[value] - a[value]) * t;
   };
 }
 
-/** Top surface height at profile depth z; profile x is world z. */
-const topAt = lookup(
-  outline.filter((o) => o.n.y > 0).map((o) => o.p),
-  "x",
-  "y",
-);
-/** Front surface depth at height y, before the taper. */
-const frontAt = lookup(
-  outline.filter((o) => o.n.x > 0).map((o) => o.p),
-  "y",
-  "x",
-);
+type Surfaces = Record<"top" | "bottom" | "front", (k: number) => number>;
+
+/** Surfaces worked out so far, for corners in steps of 1 / LEVELS between the middle's and the ends'. */
+const known = new Map<number, Surfaces>();
+const LEVELS = 16;
+
+function surfaces(front: number, back: number): Surfaces {
+  const key = front * (LEVELS + 1) + back;
+  let found = known.get(key);
+  if (!found) {
+    const outline = sideOutline(front / LEVELS, back / LEVELS);
+    const facing = (test: (n: Vector2) => boolean) => outline.filter((o) => test(o.n)).map((o) => o.p);
+    found = {
+      top: lookup(facing((n) => n.y > 0), "x", "y"),
+      bottom: lookup(facing((n) => n.y < 0), "x", "y"),
+      front: lookup(facing((n) => n.x > 0), "y", "x"),
+    };
+    known.set(key, found);
+  }
+  return found;
+}
+
+/** Where a surface is at x, for a position k across it, blending between the nearest known corners. */
+function surfaceAt(which: keyof Surfaces, x: number, k: number) {
+  const f = frontEnd(x) * LEVELS;
+  const b = backEnd(x) * LEVELS;
+  const [f0, b0] = [Math.floor(f), Math.floor(b)];
+  const across = (level: number) => {
+    const a = surfaces(level, b0)[which](k);
+    return b === b0 ? a : a + (surfaces(level, b0 + 1)[which](k) - a) * (b - b0);
+  };
+  const a = across(f0);
+  return f === f0 ? a : a + (across(f0 + 1) - a) * (f - f0);
+}
 
 /** Height of the body's top surface above (x, z). */
 export function topY(x: number, z: number) {
-  return topAt(z > 0 ? z / taperScale(x) : z);
+  return surfaceAt("top", x, profileZ(x, z)) - endInset(x);
+}
+
+/** Height of the body's bottom surface below (x, z). */
+export function bottomY(x: number, z: number) {
+  return surfaceAt("bottom", x, profileZ(x, z)) + endInset(x);
 }
 
 /** Depth of the body's front surface at (x, y). */
 export function frontSurfaceZ(x: number, y: number) {
-  return frontAt(y) * taperScale(x);
+  const depth = surfaceAt("front", x, y) - endInset(x);
+  return depth * taperScale(x) + swell(x, y, depth);
 }
 
 /**
@@ -273,25 +487,28 @@ function bend(
   axis: "y" | "z",
   surface: (a: number, b: number) => number,
   lift: number,
+  /** -1 for surfaces that face the negative way along the axis. */
+  facing: 1 | -1 = 1,
 ) {
   const result = new TessellateModifier(0.015, 12).modify(geometry);
   geometry.dispose();
   const pos = result.attributes.position;
   const nor = result.attributes.normal;
-  const h = 0.002;
+  // Slopes are measured over about one step of the outline, so the shine is smooth.
+  const h = 0.016;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    // The other coordinate on the surface: z for the top, y for the front.
+    // The other coordinate on the surface: z for the top and bottom, y for the front.
     const b = axis === "y" ? pos.getZ(i) : pos.getY(i);
     const value = surface(x, b);
     const dx = (surface(x + h, b) - surface(x - h, b)) / (2 * h);
     const db = (surface(x, b + h) - surface(x, b - h)) / (2 * h);
     if (axis === "y") {
-      pos.setY(i, value + lift);
-      nor.setXYZ(i, -dx, 1, -db);
+      pos.setY(i, value + facing * lift);
+      nor.setXYZ(i, -dx * facing, facing, -db * facing);
     } else {
-      pos.setZ(i, value + lift);
-      nor.setXYZ(i, -dx, -db, 1);
+      pos.setZ(i, value + facing * lift);
+      nor.setXYZ(i, -dx * facing, -db * facing, facing);
     }
   }
   for (let i = 0; i < nor.count; i++) {
@@ -306,13 +523,18 @@ export function onTop(geometry: BufferGeometry, lift: number) {
   return bend(geometry, "y", topY, lift);
 }
 
+/** Lay a geometry that lies flat (facing down) onto the bottom, `lift` below it. */
+export function onBottom(geometry: BufferGeometry, lift: number) {
+  return bend(geometry, "y", bottomY, lift, -1);
+}
+
 /** Lay a geometry that faces forward onto the front, `lift` in front of it. */
 export function onFront(geometry: BufferGeometry, lift: number) {
   return bend(geometry, "z", frontSurfaceZ, lift);
 }
 
 /** How far the grey panels sit in from the edge of each side's flat face. */
-const SIDE_PANEL_INSET = 0.025;
+const SIDE_PANEL_INSET = 0.02;
 
 /**
  * The grey panel on one end of the body (side -1 is the grip side at -x, +1
@@ -321,11 +543,13 @@ const SIDE_PANEL_INSET = 0.025;
  * side and from the front edge back on the lens side, v from bottom to top.
  */
 export function sidePanelGeometry(side: -1 | 1) {
-  const scale = taperScale((side * W) / 2);
+  const front = taperScale((side * W) / 2);
+  const back = backScale((side * W) / 2);
   // Shape x is world z (mirrored on the +x side so the panel faces outwards).
-  const points = sideProfile(SIDE_PANEL_INSET)
-    .getPoints(24)
-    .map((p) => new Vector2(-side * (p.x > 0 ? p.x * scale : p.x), p.y));
+  const points = sideOutline(1, 1, BACK_CORNER.panel).map((point) => {
+    const { x: z, y } = moveIn(point, END_ROUND + SIDE_PANEL_INSET);
+    return new Vector2(-side * z * (z > 0 ? front : back), y);
+  });
   const geometry = new ShapeGeometry(new Shape(points), 24);
 
   const pos = geometry.attributes.position;

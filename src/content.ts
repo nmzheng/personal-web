@@ -3,7 +3,7 @@
  *
  * To add a real photo: put it in public/photos/ and set `image: '/photos/name.jpg'`.
  * Photos without an image show a drawn placeholder.
- * Sections run left to right, so keep what matters most for a job first.
+ * Sections run left to right, in the order they are listed here.
  */
 
 export type Sticker = {
@@ -39,12 +39,14 @@ export type Photo = {
 export type Section = { id: string; title: string; intro: string; photos: Photo[] }
 
 export const site = {
-  greeting: "hey, i'm nicole",
-  intro: "i'm a cs & ai major at mit. welcome to my camera roll!",
+  title: "hey, i'm nicole",
+  intro: 'a software engineer studying cs & ai @ mit. welcome to my camera roll!',
   /** The button that opens the camera. */
   openLabel: 'flip thru my life',
   /** The button that lets visitors take a photo of themselves. */
   tryLabel: 'take a pic',
+  /** The way on to the roll after a visitor has taken a photo. */
+  afterPhotoLabel: 'flip thru my camera roll',
   /** The photo of you on the camera's screen, e.g. '/photos/nicole.jpg'. Wide photos fit best. */
   portrait: '/photos/nicole.jpg' as string | null,
   /**
@@ -77,6 +79,13 @@ const job = (n: string, big = false): Photo => ({
   big,
 })
 
+const club = (n: string, big = false): Photo => ({
+  title: `club ${n}`,
+  caption: '[your role, and when]',
+  story: ['[What the club does.]', '[What you do in it, and a moment you remember.]'],
+  big,
+})
+
 const personal = (title: string, caption: string, story: string, big = false): Photo => ({
   title,
   caption,
@@ -87,31 +96,6 @@ const personal = (title: string, caption: string, story: string, big = false): P
 const withStickers = (photo: Photo, ...stickers: Sticker[]): Photo => ({ ...photo, stickers })
 
 export const sections: Section[] = [
-  {
-    id: 'projects',
-    title: 'projects',
-    intro: 'work, research and websites.',
-    photos: [
-      withStickers(project('one', true), { name: 'computer-6101', x: 91, y: 88, width: 23, turn: 7 }),
-      project('two'),
-      project('three'),
-      project('four', true),
-    ],
-  },
-  {
-    id: 'experience',
-    title: 'experience',
-    intro: "where i've worked and what i did there.",
-    photos: [
-      withStickers(job('one'), { name: 'eecs-alliance', x: 74, y: 12, width: 58, turn: -5 }),
-      job('two'),
-      withStickers(
-        job('three', true),
-        { name: 'great-dome', x: 12, y: 86, width: 26, turn: -8 },
-        { name: 'make-yourself-proud', x: 88, y: 14, width: 22, turn: 6 },
-      ),
-    ],
-  },
   {
     id: 'about',
     title: 'about me',
@@ -130,8 +114,39 @@ export const sections: Section[] = [
     ],
   },
   {
-    id: 'off-the-clock',
-    title: 'off the clock',
+    id: 'projects',
+    title: 'projects',
+    intro: 'work, research and websites.',
+    photos: [
+      withStickers(project('one', true), { name: 'computer-6101', x: 91, y: 88, width: 23, turn: 7 }),
+      project('two'),
+      project('three'),
+      project('four', true),
+    ],
+  },
+  {
+    id: 'experiences',
+    title: 'experiences',
+    intro: "where i've worked and what i did there.",
+    photos: [
+      withStickers(job('one'), { name: 'eecs-alliance', x: 74, y: 12, width: 58, turn: -5 }),
+      job('two'),
+      withStickers(
+        job('three', true),
+        { name: 'great-dome', x: 12, y: 86, width: 26, turn: -8 },
+        { name: 'make-yourself-proud', x: 88, y: 14, width: 22, turn: 6 },
+      ),
+    ],
+  },
+  {
+    id: 'clubs',
+    title: 'clubs',
+    intro: "what i'm part of on campus.",
+    photos: [club('one', true), club('two'), club('three')],
+  },
+  {
+    id: 'extras',
+    title: 'extras',
     intro: 'you pulled this far, so here is the fun stuff.',
     photos: [
       withStickers(

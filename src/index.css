@@ -124,7 +124,34 @@ button {
 }
 
 .menu .links {
+  position: relative;
   margin: 0 -0.5rem 0 auto;
+}
+
+/* Where the icon being pointed at goes. They all end at the right edge of the
+   icons, so long ones stay on the page. */
+.menu .links small {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 0 0.5rem 0.15rem;
+  border-radius: 0.4rem;
+  background: var(--cream);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.menu .links a:focus-visible + small {
+  opacity: 1;
+}
+
+/* Touch screens have no pointing, and would leave it stuck there after a tap. */
+@media (hover: hover) {
+  .menu .links li:hover small {
+    opacity: 1;
+  }
 }
 
 .menu .links a,
@@ -149,8 +176,10 @@ button {
 .landing {
   position: fixed;
   inset: auto 0 0;
+  /* The headline's size. Intro.tsx sizes the text under it to match. */
+  --size: clamp(4.25rem, 6.5vw, 6rem);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1.25rem 2rem;
   padding: var(--edge);
@@ -160,11 +189,6 @@ button {
 
 /* Letters start a little way in from their own edge, more so the bigger they
    are. Pulling each line back by that much lines the words up. */
-.intro {
-  /* Intro.tsx measures the words and sets the --fit values. */
-  --size: clamp(4.25rem, 6.5vw, 6rem);
-}
-
 .landing h1 {
   margin: 0 0 0.75rem -0.0667em;
   font-size: var(--size);
@@ -172,9 +196,7 @@ button {
 }
 
 .landing p {
-  margin-left: -0.0617em;
   color: var(--ink-soft);
-  font-size: clamp(0.9375rem, calc(var(--size) * var(--fit-one, 0.24)), 2rem);
 }
 
 .actions {
@@ -182,6 +204,9 @@ button {
   flex: none;
   flex-direction: column;
   gap: 0.5rem;
+  /* Centred on the letters beside them, which have empty space above, and in
+     line with the edge of the email icon at the top. */
+  margin: calc(var(--size) * 0.17) 0.035rem 0 0;
 }
 
 .landing button,
@@ -263,8 +288,10 @@ button {
 
 .track header {
   align-self: center;
-  width: clamp(15rem, 27vw, 25rem);
-  padding-right: 2rem;
+  /* Grows if a title is long, so it never touches the first photo. */
+  width: min-content;
+  min-width: clamp(15rem, 27vw, 25rem);
+  padding-right: clamp(2rem, 3.5vw, 3.5rem);
 }
 
 .track h2 {
@@ -355,6 +382,10 @@ button {
 }
 
 .end {
+  /* Runs over two lines on phones, so all of it fits on the screen. */
+  max-width: 72vw;
+  line-height: 1.2;
+  text-wrap: balance;
   font-size: clamp(1.75rem, 3vw, 2.75rem);
   letter-spacing: -0.02em;
 }
@@ -540,20 +571,25 @@ button {
   }
 }
 
+/* Room for every section in the menu on the narrowest phones. */
+@media (max-width: 370px) {
+  .menu .sections {
+    gap: 0.55rem;
+    font-size: 0.8125rem;
+  }
+}
+
 @media (max-width: 720px) {
-  .intro {
-    --size: clamp(2.75rem, 13vw, 4rem);
-  }
-
-  .landing p {
-    max-width: calc(var(--size) * var(--title-width, 6) * 1.08);
-    font-size: clamp(0.9375rem, calc(var(--size) * var(--fit-two, 0.4)), 2rem);
-    text-wrap: balance;
-  }
-
   .landing {
+    --size: clamp(2.5rem, 13vw, 4rem);
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  /* Side by side, to leave the camera more room. */
+  .actions {
+    flex-direction: row;
+    margin: 0;
   }
 
   .viewer-body {

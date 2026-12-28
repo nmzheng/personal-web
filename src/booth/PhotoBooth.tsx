@@ -55,7 +55,7 @@ export function PhotoBooth({ booth, open, onClose, onSeePhotos }: Props) {
           {/* One line here at a time: the promise before the photo, the way on after it. */}
           {stage === 'photo' || stage === 'problem' ? (
             <button type="button" className="quiet" onClick={onSeePhotos}>
-              {site.openLabel}
+              {site.afterPhotoLabel}
             </button>
           ) : (
             <p className="note">don't worry, this is for your eyes only</p>

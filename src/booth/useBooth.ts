@@ -8,8 +8,8 @@ const FONT = "'Familjen Grotesk Variable', Helvetica, Arial, sans-serif"
 /** All in milliseconds. */
 /** Time to turn round and read the message before the browser's own question pops up. */
 const READ_TIME = 4000
-const COUNT_TIME = 800
-const SMILE_TIME = 1600
+const COUNT_TIME = 700
+const SMILE_TIME = 800
 /** From the start of the flash to the photo. */
 const SHUTTER_DELAY = 250
 /** The flash stays bright until the photo is ready behind it, then fades. */
@@ -122,7 +122,7 @@ export function useBooth(open: boolean) {
     }
   }, [open, attempt])
 
-  // 3, 2, 1, then a longer "smile!" and the flash.
+  // 3, 2, 1, "smile!", then the flash.
   useEffect(() => {
     if (count === 0) return
     const timer = setTimeout(
@@ -160,7 +160,7 @@ export function useBooth(open: boolean) {
 
   const countdown = count === 0 ? '' : count === 1 ? 'smile!' : String(count - 1)
 
-  const asking = allowed ? 'one sec, starting your camera...' : 'your browser will ask if it can use your camera.'
+  const asking = allowed ? 'one sec, starting the camera...' : 'your browser will ask if it can use your camera.'
 
   const draw = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#c9dbe4'

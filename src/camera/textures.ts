@@ -66,19 +66,24 @@ function arcText(
   cy: number,
   r: number,
   start: number,
+  end: number,
 ) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  // Clockwise text has its tops outwards; anticlockwise has them inwards.
+  const way = Math.sign(end - start)
+  const widths = [...text].map((ch) => ctx.measureText(ch).width / r)
+  const gap = (Math.abs(end - start) - widths.reduce((sum, w) => sum + w, 0)) / (text.length - 1)
   let a = start
-  for (const ch of text) {
-    const half = ctx.measureText(ch).width / 2 / r
+  for (const [i, ch] of [...text].entries()) {
+    const half = (way * widths[i]) / 2
     a += half
     ctx.save()
     ctx.translate(cx + r * Math.cos(a), cy + r * Math.sin(a))
-    ctx.rotate(a + Math.PI / 2)
+    ctx.rotate(a + (way * Math.PI) / 2)
     ctx.fillText(ch, 0, 0)
     ctx.restore()
-    a += half + 0.006
+    a += half + way * gap
   }
 }
 
@@ -93,9 +98,12 @@ export function lensFaceTexture() {
     ctx.stroke()
 
     ctx.fillStyle = '#57534f'
-    ctx.font = '600 46px Helvetica, Arial, sans-serif'
-    arcText(ctx, 'CANON ZOOM LENS 12x IS', c, c, 440, Math.PI * 0.74)
-    arcText(ctx, '4.5–54.0mm 1:3.6–7.0', c, c, 440, -Math.PI * 0.42)
+    // Measured from references/back.png, which shows the front. Both run from
+    // bottom to top: up the left side, and up the right side.
+    ctx.font = '500 68px Helvetica, Arial, sans-serif'
+    const degrees = Math.PI / 180
+    arcText(ctx, 'CANON ZOOM LENS 12x IS', c, c, 430, 117 * degrees, 249 * degrees)
+    arcText(ctx, '4.5-54.0mm 1:3.6-7.0', c, c, 430, 59 * degrees, -55 * degrees)
 
     // Cut the rectangular window out so the glass behind shows through.
     ctx.globalCompositeOperation = 'destination-out'
@@ -286,7 +294,7 @@ export function flashTexture() {
  * The pebbled grey panel on each side. u runs across the camera's depth,
  * v from top to bottom; `extras` draws ports, speaker holes and screws.
  */
-const GROOVE = '#4a4745'
+const GROOVE = '#565453'
 
 export function sidePanelTexture(extras: Draw, aspect: number) {
   // Drawn to the panel's own proportions; its outline comes from the geometry.
@@ -296,11 +304,11 @@ export function sidePanelTexture(extras: Draw, aspect: number) {
     ctx.fillStyle = GROOVE
     ctx.fillRect(0, 0, w, h)
     // Coarse leather-like pebbles: irregular blobs on a jittered grid, about
-    // 15 across the panel as on the real camera. Seeded so it looks the same
+    // a dozen across the panel as on the real camera. Seeded so it looks the same
     // on every load.
     let seed = 7
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-    const step = 22
+    const step = 29
     for (let gy = -step; gy < h + step; gy += step * 0.86) {
       const offset = (Math.round(gy / step) % 2) * (step / 2)
       for (let gx = -step + offset; gx < w + step; gx += step) {
@@ -322,7 +330,7 @@ export function sidePanelTexture(extras: Draw, aspect: number) {
         ctx.closePath()
         ctx.fill()
         ctx.strokeStyle = GROOVE
-        ctx.lineWidth = 2.5
+        ctx.lineWidth = 2
         ctx.stroke()
       }
     }
@@ -360,32 +368,62 @@ export const sideExtras: Record<'ports' | 'speaker', Draw> = {
   ports: (ctx, w, h) => {
     ctx.fillStyle = '#121212'
     ctx.beginPath()
-    ctx.roundRect(w * 0.02, h * 0.26, w * 0.3, h * 0.44, 8)
+    ctx.roundRect(-8, h * 0.277, w * 0.34 + 8, h * 0.448, 8)
     ctx.fill()
+    // Its inner edge catches a little light.
+    ctx.fillStyle = '#2b2b2b'
+    ctx.fillRect(w * 0.07, h * 0.285, 4, h * 0.432)
     // Latch tab sticking out of the door.
-    ctx.fillStyle = '#1c1c1c'
+    ctx.fillStyle = '#222224'
     ctx.beginPath()
-    ctx.roundRect(w * 0.06, h * 0.45, w * 0.36, h * 0.04, 10)
+    ctx.roundRect(w * 0.02, h * 0.46, w * 0.45, h * 0.077, [6, 30, 30, 6])
     ctx.fill()
-    embossed(ctx, ['A/V OUT', 'DIGITAL'], w * 0.57, h * 0.23, 34)
-    embossed(ctx, ['HDMI'], w * 0.58, h * 0.73, 46)
+    embossed(ctx, ['A/V OUT', 'DIGITAL'], w * 0.63, h * 0.25, 48)
+    embossed(ctx, ['HDMI'], w * 0.63, h * 0.752, 70)
   },
   // Lens side: two screws, the CE and NFC marks, and the speaker holes.
   speaker: (ctx, w, h) => {
     ctx.fillStyle = '#141414'
-    for (const v of [0.16, 0.89]) {
-      circle(ctx, w * 0.77, h * v, 16)
+    for (const v of [0.154, 0.897]) {
+      ctx.fillStyle = '#141414'
+      circle(ctx, w * 0.79, h * v, 29)
       ctx.fill()
+      // The screw's cross.
+      ctx.strokeStyle = '#4a4848'
+      ctx.lineWidth = 5
+      ctx.beginPath()
+      ctx.moveTo(w * 0.79 - 9, h * v)
+      ctx.lineTo(w * 0.79 + 9, h * v)
+      ctx.moveTo(w * 0.79, h * v - 9)
+      ctx.lineTo(w * 0.79, h * v + 9)
+      ctx.stroke()
     }
+    ctx.fillStyle = '#141414'
     for (let i = -1; i <= 1; i++) {
       for (let j = -1.5; j <= 1.5; j++) {
         ctx.beginPath()
-        ctx.roundRect(w * 0.56 + i * 34 - 7, h * 0.72 + j * 32 - 7, 14, 14, 4)
+        ctx.roundRect(w * 0.55 + i * 38 - 11, h * 0.724 + j * 37 - 11, 22, 22, 6)
         ctx.fill()
       }
     }
-    // On this side the marks read upwards.
-    embossed(ctx, ['CE'], w * 0.57, h * 0.28, 70, -1)
+    // The CE mark, made of two half rings. On this side the marks read upwards.
+    for (const [dx, dy, color] of [[1.5, 1.5, 'rgba(150,146,142,0.8)'], [0, 0, '#4f4c4a']] as const) {
+      ctx.save()
+      ctx.translate(w * 0.56 + dx, h * 0.29 + dy)
+      ctx.rotate(-Math.PI / 2)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 13
+      for (const x of [-24, 62]) {
+        ctx.beginPath()
+        ctx.arc(x, 0, 38, Math.PI / 2, (3 * Math.PI) / 2)
+        ctx.stroke()
+      }
+      ctx.beginPath()
+      ctx.moveTo(24, 0)
+      ctx.lineTo(54, 0)
+      ctx.stroke()
+      ctx.restore()
+    }
     // NFC mark: an N in a rounded square.
     ctx.save()
     ctx.translate(w * 0.51, h * 0.5)
@@ -393,10 +431,10 @@ export const sideExtras: Record<'ports' | 'speaker', Draw> = {
     ctx.strokeStyle = '#4f4c4a'
     ctx.lineWidth = 4
     ctx.beginPath()
-    ctx.roundRect(-20, -20, 40, 40, 8)
+    ctx.roundRect(-30, -30, 60, 60, 12)
     ctx.stroke()
     ctx.restore()
-    embossed(ctx, ['N'], w * 0.51, h * 0.5, 30, -1)
+    embossed(ctx, ['N'], w * 0.51, h * 0.5, 46, -1)
   },
 }
 
@@ -438,10 +476,11 @@ export function topPrintTexture() {
     const TEAL = '#2b9fa6'
 
     ctx.fillStyle = DARK
-    ctx.font = 'bold 44px Helvetica, Arial, sans-serif'
+    ctx.font = '500 48px Helvetica, Arial, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('FULL HD Wi-Fi', at(0.94), 46)
+    // As wide as the "IXY 650" across the silver bar from it.
+    ctx.fillText('FULL HD Wi-Fi', at(0.985), 46, 346)
 
     // Zoom markings behind the shutter: magnifier, bracket, two dots.
     ctx.strokeStyle = BLUE
@@ -521,5 +560,32 @@ export function topPrintTexture() {
     ctx.lineTo(scene + 12, 44)
     ctx.fill()
     ctx.fillRect(scene + 14, 22, 12, 14)
+    ctx.fillStyle = '#d8d3ce'
+    ctx.font = 'bold 20px Helvetica, Arial, sans-serif'
+    ctx.fillText('A', scene, 56)
+  })
+}
+
+/** The "IXY 650" printed on top, with the IXY logo's joined-up X and Y traced from a photo. */
+export function ixyTexture() {
+  return canvasTexture(935, 204, (ctx) => {
+    ctx.translate(-262, -792)
+    ctx.fillStyle = '#ffffff'
+    const pieces = [
+      [272, 822, 318, 820, 332, 985, 285, 988],
+      [348, 815, 408, 813, 600, 973, 535, 978],
+      [358, 985, 425, 983, 518, 900, 480, 872],
+      [478, 862, 542, 812, 612, 806, 692, 872, 742, 803, 800, 800, 720, 905, 720, 972, 672, 975, 670, 908, 585, 838, 566, 838, 512, 885],
+    ]
+    for (const p of pieces) {
+      ctx.beginPath()
+      for (let i = 0; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1])
+      ctx.fill()
+    }
+    ctx.font = '500 178px Helvetica, Arial, sans-serif'
+    ctx.textBaseline = 'alphabetic'
+    ctx.translate(828, 968)
+    ctx.scale(359 / ctx.measureText('650').width, 1)
+    ctx.fillText('650', 0, 0)
   })
 }

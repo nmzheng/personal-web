@@ -12,6 +12,18 @@ const ICONS: Record<string, string> = {
   email: 'M1.5 2.5h13L8 8zM.5 3.6 8 10l7.5-6.4v9.9H.5z',
 }
 
+/** What shows under the icons while pointing at one: where it goes, without the technical start. */
+function hint(label: string, url: string | null) {
+  if (label === 'resume') return 'download'
+  return (url ?? label).replace(/^(mailto:|https?:\/\/(www\.)?)/, '').replace(/\/$/, '')
+}
+
+/** Email opens in place and the resume downloads; everything else gets a new tab. */
+function opening(label: string, url: string) {
+  if (label === 'resume') return { download: true }
+  return url.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' }
+}
+
 export function Links() {
   return (
     <ul className="links">
@@ -28,17 +40,13 @@ export function Links() {
         return (
           <li key={label}>
             {url ? (
-              <a
-                href={url}
-                title={label}
-                aria-label={label}
-                {...(url.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })}
-              >
+              <a href={url} aria-label={label === 'resume' ? 'download resume' : label} {...opening(label, url)}>
                 {face}
               </a>
             ) : (
-              <span title={`${label}: add it in src/content.ts`}>{face}</span>
+              <span>{face}</span>
             )}
+            <small aria-hidden>{hint(label, url)}</small>
           </li>
         )
       })}
