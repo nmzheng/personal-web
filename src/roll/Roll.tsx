@@ -153,7 +153,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
           </section>
         ))}
         <footer>
-          <p className="end">that's the whole roll.</p>
+          <p className="end">more memories in the making...</p>
         </footer>
         <Stickers />
       </div>

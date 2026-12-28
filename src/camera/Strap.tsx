@@ -8,7 +8,7 @@ import {
   type Mesh,
   type Object3D,
 } from "three";
-import { BACK, frontZ, H, LUG, W } from "./body";
+import { backZ, frontZ, H, LUG, W } from "./body";
 
 /** Gaps between the cord's particles, and the length of each. */
 const SEGMENTS = 8;
@@ -190,7 +190,7 @@ function collide(particles: Particle[], body: Object3D) {
     const right = W / 2 + r;
     const bottom = -H / 2 - r;
     const top = H / 2 + r;
-    const back = BACK - r;
+    const back = backZ(local.x) - r;
     // The front tapers, deeper towards the lens side.
     const front = frontZ(local.x) + r;
     const inside =

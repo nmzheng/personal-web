@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { MathUtils, Vector3, type CanvasTexture, type Group, type PerspectiveCamera } from 'three'
@@ -15,6 +15,10 @@ import { Water } from './Water'
 const FLIP_TIME = 2.2
 /** Seconds to move from taking a photo into the screen, or back. */
 const GLIDE_TIME = 1
+/** Seconds for the twirl from a visitor's photo to the photo of you. */
+const TWIRL_TIME = 1.4
+/** How far through the twirl the camera starts moving into the screen. */
+const TWIRL_ZOOM = 0.85
 /** Radians of turn per pixel dragged. */
 const DRAG_SPEED = 0.008
 /** Furthest the camera can be tipped forward or back: straight down at its top or bottom. */
@@ -104,6 +108,16 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   const toPhoto = useRef(trying)
   // How far between them it is: 0 at the roll, 1 at taking a photo.
   const glide = useRef(trying ? 1 : 0)
+  // Going on to the roll after taking a photo, the camera twirls once: from 0
+  // to 1. The visitor's photo stays on the display until the lens faces us and
+  // hides it, so it comes back round showing the photo of you.
+  const twirl = useRef(1)
+  const [wasTrying, setWasTrying] = useState(trying)
+  const [keepPhoto, setKeepPhoto] = useState(false)
+  if (wasTrying !== trying) {
+    setWasTrying(trying)
+    setKeepPhoto(!trying && open)
+  }
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -154,7 +168,12 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     progress.current = arrived ? 1 : MathUtils.clamp(before + (busy ? step : -step), 0, 1)
     const p = progress.current
     if (busy) toPhoto.current = trying
-    const spot = toPhoto.current ? 1 : 0
+    if (trying) twirl.current = 0
+    else if (!open || arrived || still) twirl.current = 1
+    else twirl.current = Math.min(twirl.current + delta / TWIRL_TIME, 1)
+    const t = twirl.current
+    if (keepPhoto && t >= 0.5) setKeepPhoto(false)
+    const spot = toPhoto.current || t < TWIRL_ZOOM ? 1 : 0
     // Only needs to glide when it is already turned round.
     const glideStep = p === 0 || arrived || still ? 1 : delta / GLIDE_TIME
     glide.current += MathUtils.clamp(spot - glide.current, -glideStep, glideStep)
@@ -171,9 +190,13 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     const tilt = MathUtils.lerp(d.tilt - state.pointer.y * 0.2 * follow, 0, flip)
     // Ease while it is being played with; follow the flip exactly once it starts.
     const ease = (from: number, to: number) => (p > 0.3 || still ? to : MathUtils.damp(from, to, 6 + p * 80, delta))
-    turnGroup.current.rotation.y = ease(turnGroup.current.rotation.y, turn)
-    tiltGroup.current.rotation.x = ease(tiltGroup.current.rotation.x, tilt)
-    floating.current.position.y = still ? 0 : Math.sin(state.clock.elapsedTime * 0.9) * 0.035 * (1 - flip)
+    // The twirl: once round, with a hop, tipping one way going up and the other coming down.
+    const spin = t < 1 ? MathUtils.smootherstep(t, 0, 1) * 2 * Math.PI : 0
+    const hop = Math.sin(t * Math.PI) ** 2
+    turnGroup.current.rotation.y = ease(turnGroup.current.rotation.y, turn + spin)
+    tiltGroup.current.rotation.x = ease(tiltGroup.current.rotation.x, tilt + Math.sin(t * 2 * Math.PI) * hop * 0.6)
+    floating.current.position.y =
+      (still ? 0 : Math.sin(state.clock.elapsedTime * 0.9) * 0.035 * (1 - flip)) + hop * 0.16
 
     // The strap simulates itself in world space; it just needs to know
     // where its mounting loop has been turned and floated to.
@@ -218,7 +241,7 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
           }}
         >
           <group ref={turnGroup}>
-            {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={trying ? viewfinder : screen} />}
+            {MODEL_URL ? <ModelFromFile url={MODEL_URL} /> : <ElphCamera screen={trying || (keepPhoto && open) ? viewfinder : screen} />}
           </group>
         </group>
       </group>

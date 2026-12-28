@@ -1,6 +1,8 @@
-import { useMemo, type ComponentProps } from 'react'
+import { useMemo, type ComponentProps, type ReactNode } from 'react'
 import { RoundedBox } from '@react-three/drei'
 import {
+  BackSide,
+  CircleGeometry,
   PlaneGeometry,
   Shape,
   ShapeGeometry,
@@ -10,28 +12,39 @@ import {
 } from 'three'
 import {
   BACK,
+  BAR_Z,
+  BOTTOM_PHOTO,
+  BOTTOM_SCALE,
+  bottomPoint,
+  bottomY,
   SCREEN,
+  SCREEN_FRAME,
   bodyGeometry,
   controlPanelShape,
   controlRecessShape,
   FRONT,
-  FRONT_ANGLE,
+  LENS_X,
   LUG,
+  onBottom,
   onFront,
   onTop,
   SEAM_Z,
   sidePanelGeometry,
+  STEP,
   TOP,
+  TOP_END,
   TOP_PIVOT_Z,
   TOP_TILT,
   topZ,
 } from './body'
+import { bottomTexture, screwTexture } from './bottomTexture'
 import {
   buttonTexture,
   dialTexture,
   flashTexture,
   flashTopTexture,
   icons,
+  ixyTexture,
   labelTexture,
   lensFaceTexture,
   movieIconTexture,
@@ -61,6 +74,8 @@ const mat = {
   button: { color: '#c9c2bd', metalness: 0.72, roughness: 0.3 },
   /** The shallow dish each back button sits in. */
   recess: { color: '#d6d0cb', metalness: 0.6, roughness: 0.24 },
+  /** The silver around the controls and between the shells. */
+  bar: { color: '#958f8a', metalness: 0.9, roughness: 0.2 },
   print: { metalness: 0.2, roughness: 0.5 },
 }
 
@@ -83,21 +98,22 @@ function Sticker({ map, size, ...props }: MeshProps & { map: Texture; size: [num
   )
 }
 
-/** Printed text, `length` units long. */
-function Label({
-  text,
-  font,
-  color,
-  length,
-  ...props
-}: MeshProps & { text: string; font: string; color: string; length: number }) {
-  const { map, aspect } = useMemo(() => labelTexture(text, font, color), [text, font, color])
-  return <Sticker map={map} size={[length, length / aspect]} {...props} />
+/** Text printed up the front at x, `length` units long and `stretch` times wider than the font, following its curve. */
+function FrontLabel({ text, font, color, length, stretch, x }: { text: string; font: string; color: string; length: number; stretch: number; x: number }) {
+  const { map, geometry } = useMemo(() => {
+    const { map, aspect } = labelTexture(text, font, color)
+    const flat = sheet(length, length / aspect / stretch).rotateZ(QUARTER).translate(x, 0, 0)
+    return { map, geometry: onFront(flat, 0.001) }
+  }, [text, font, color, length, stretch, x])
+  return <Decal geometry={geometry} map={map} {...mat.print} />
 }
+
+/** Front of the raised ring the lens comes out of. */
+const LENS_RING = FRONT + 0.058
 
 function Lens() {
   const face = useMemo(() => lensFaceTexture(), [])
-  const base = FRONT + 0.02
+  const base = LENS_RING
   // Three barrel stages, measured from the top-down photo: [radius, length].
   const stages: [number, number, 'black' | 'brushed'][] = [
     [0.475, 0.25, 'black'],
@@ -129,14 +145,14 @@ function Lens() {
   const tip = z
 
   return (
-    <group position={[0.295, 0, 0]}>
+    <group position={[LENS_X, 0, 0]}>
       {/* Raised ring on the body that the lens comes out of. It runs back into
           the body so no gap shows where the front curves away at its top and bottom. */}
-      <mesh rotation={FACE_FRONT} position={[0, 0, FRONT - 0.015]}>
-        <cylinderGeometry args={[0.62, 0.63, 0.07, 72]} />
+      <mesh rotation={FACE_FRONT} position={[0, 0, LENS_RING - 0.08]}>
+        <cylinderGeometry args={[0.62, 0.64, 0.16, 72]} />
         <meshStandardMaterial {...mat.panel} />
       </mesh>
-      <mesh position={[0, 0, FRONT + 0.0205]}>
+      <mesh position={[0, 0, LENS_RING + 0.0005]}>
         <ringGeometry args={[0.5, 0.56, 72]} />
         <meshStandardMaterial color="#77716d" metalness={0.8} roughness={0.35} />
       </mesh>
@@ -144,8 +160,12 @@ function Lens() {
       {parts}
 
       {/* Inside the window: dark housing and the glass. */}
+      <mesh rotation={FACE_FRONT} position={[0, 0, tip - 0.05]}>
+        <cylinderGeometry args={[0.385, 0.385, 0.1, 72, 1, true]} />
+        <meshStandardMaterial color="#050505" roughness={0.6} side={BackSide} />
+      </mesh>
       <mesh position={[0, 0, tip - 0.1]}>
-        <circleGeometry args={[0.38, 48]} />
+        <circleGeometry args={[0.387, 72]} />
         <meshStandardMaterial color="#050505" roughness={0.6} />
       </mesh>
       <mesh position={[0, 0, tip - 0.12]} scale={[1, 1, 0.45]}>
@@ -176,40 +196,21 @@ function Lens() {
 
 function Front() {
   const flash = useMemo(() => flashTexture(), [])
+  // Autofocus-assist lamp and microphone hole.
+  const [lamp, microphone] = useMemo(
+    () => [onFront(new CircleGeometry(0.032, 40).translate(-0.234, 0.536, 0), 0.002), onFront(new CircleGeometry(0.012, 24).translate(-0.389, 0.548, 0), 0.002)],
+    [],
+  )
   // Laid onto the surface, because its top runs onto the rounded top edge.
-  const flashWindow = useMemo(() => onFront(new PlaneGeometry(0.46, 0.11).translate(0.9, 0.585, 0), 0.002), [])
-  // The front face is turned slightly by the body's taper; everything on it follows.
+  const flashWindow = useMemo(() => onFront(sheet(0.465, 0.11).translate(0.904, 0.6, 0), 0.002), [])
   return (
     <>
       <Decal geometry={flashWindow} map={flash} {...mat.print} />
-      <group rotation={[0, FRONT_ANGLE, 0]}>
-        <Lens />
-        {/* Autofocus-assist lamp and microphone hole. */}
-        <mesh rotation={FACE_FRONT} position={[-0.22, 0.54, FRONT + 0.004]}>
-          <cylinderGeometry args={[0.032, 0.032, 0.008, 32]} />
-          <meshPhysicalMaterial color="#141414" roughness={0.1} clearcoat={1} />
-        </mesh>
-        <mesh position={[-0.39, 0.55, FRONT + 0.002]}>
-          <circleGeometry args={[0.012, 16]} />
-          <meshStandardMaterial color="#111" />
-        </mesh>
-        <Label
-          text="Canon"
-          font="bold {size} Georgia, 'Times New Roman', serif"
-          color="#f5f3f0"
-          length={0.6}
-          rotation={[0, 0, QUARTER]}
-          position={[-0.82, 0, FRONT + 0.002]}
-        />
-        <Label
-          text="IXY"
-          font="500 {size} Helvetica, Arial, sans-serif"
-          color="#3c3a39"
-          length={0.26}
-          rotation={[0, 0, QUARTER]}
-          position={[-0.53, 0, FRONT + 0.002]}
-        />
-      </group>
+      <Decal geometry={lamp} color="#141414" roughness={0.12} />
+      <Decal geometry={microphone} color="#111" />
+      <FrontLabel text="Canon" font="bold {size} Georgia, 'Times New Roman', serif" color="#f5f3f0" length={0.662} stretch={1.1} x={-0.814} />
+      <FrontLabel text="IXY" font="600 {size} Helvetica, Arial, sans-serif" color="#3c3a39" length={0.363} stretch={1.54} x={-0.525} />
+      <Lens />
     </>
   )
 }
@@ -229,6 +230,12 @@ function Decal({ geometry, ...material }: { geometry: BufferGeometry } & MeshSta
   )
 }
 
+/** A flat `w` by `d` rectangle, already in pieces small enough to bend, which is much quicker than splitting it later. */
+function sheet(w: number, d: number) {
+  const pieces = (length: number) => Math.ceil(length / 0.0105)
+  return new PlaneGeometry(w, d, pieces(w), pieces(d))
+}
+
 /** A flat shape lying on the top, `lift` above it. Shape y is world -z. */
 function topShape(shape: Shape, lift: number) {
   return onTop(new ShapeGeometry(shape, 32).rotateX(-QUARTER), lift)
@@ -236,12 +243,12 @@ function topShape(shape: Shape, lift: number) {
 
 /** A `w` by `d` patch on the top centred on (x, z), with the texture's top towards the back. */
 function topPatch(x: number, z: number, w: number, d: number, lift: number) {
-  return onTop(new PlaneGeometry(w, d).rotateX(-QUARTER).translate(x, 0, z), lift)
+  return onTop(sheet(w, d).rotateX(-QUARTER).translate(x, 0, z), lift)
 }
 
 /** Like topPatch, but printed to read from behind the camera. */
 function topPrint(x: number, z: number, w: number, d: number, lift: number) {
-  return onTop(new PlaneGeometry(w, d).rotateX(-QUARTER).rotateY(HALF_TURN).translate(x, 0, z), lift)
+  return onTop(sheet(w, d).rotateX(-QUARTER).rotateY(HALF_TURN).translate(x, 0, z), lift)
 }
 
 /** A rounded rectangle centred on the origin, `w` across and `d` deep. */
@@ -273,8 +280,14 @@ function FlatRound({ w, d, r, y = 0, ...material }: { w: number; d: number; r: n
 }
 
 /** A rounded, slightly domed button standing up from a surface (in a group whose y is up). */
-function RoundButton({ w, d, r, height, ...material }: { w: number; d: number; r: number; height: number } & MeshStandardMaterialParameters) {
-  const bevel = Math.min(r * 0.6, height * 0.45)
+function RoundButton({
+  w,
+  d,
+  r,
+  height,
+  bevel = Math.min(r * 0.6, height * 0.45),
+  ...material
+}: { w: number; d: number; r: number; height: number; bevel?: number } & MeshStandardMaterialParameters) {
   const shape = useMemo(() => roundedRect(w - 2 * bevel, d - 2 * bevel, Math.max(r - bevel, 0.002)), [w, d, r, bevel])
   return (
     <mesh rotation={[-QUARTER, 0, 0]} position={[0, bevel, 0]}>
@@ -286,18 +299,24 @@ function RoundButton({ w, d, r, height, ...material }: { w: number; d: number; r
   )
 }
 
+/** Where the silver bar between the shells starts, at the end of the control recess. */
+const BAR_START = 0.499
+
 function Top() {
-  const textures = useMemo(() => ({ print: topPrintTexture(), flash: flashTopTexture() }), [])
+  const textures = useMemo(() => ({ print: topPrintTexture(), flash: flashTopTexture(), ixy: ixyTexture() }), [])
   const onOff = useMemo(() => labelTexture('ON/OFF', '500 {size} Helvetica, Arial, sans-serif', '#cfcbc7'), [])
   // Flat parts, bent to follow the top's rounded front and back edges.
   const flat = useMemo(
     () => ({
-      seam: topPatch(0, SEAM_Z, 2.42, 0.006, 0.0004),
+      seam: topPatch(0, SEAM_Z, 2 * TOP_END, 0.006, 0.0004),
+      bar: topPatch((BAR_START + TOP_END) / 2, (SEAM_Z + BAR_Z) / 2, TOP_END - BAR_START, BAR_Z - SEAM_Z, 0.0012),
+      barEdge: topPatch((BAR_START + TOP_END) / 2, BAR_Z, TOP_END - BAR_START, 0.005, 0.0018),
       recess: topShape(controlRecessShape(), 0.001),
       outline: topShape(controlPanelShape(0.008), 0.002),
       panel: topShape(controlPanelShape(), 0.003),
-      flash: topPatch(0.905, topZ(0.228), 0.46, 0.045, 0.0015),
-      print: topPrint(0, topZ(-0.19), 2.4, 0.08, 0.0006),
+      flash: topPatch(0.905, 0.165, 0.46, 0.04, 0.0015),
+      print: topPrint(0, topZ(-0.176), 2.4, 0.08, 0.0006),
+      ixy: topPrint(0.989, BAR_Z + 0.058, 0.3535, 0.077, 0.0008),
       onOff: topPrint(-0.005, topZ(-0.005), 0.215, 0.215 / onOff.aspect, 0.0036),
     }),
     [onOff.aspect],
@@ -313,16 +332,19 @@ function Top() {
       {/* Seam between the front and back shells, across the whole top. */}
       <Decal geometry={flat.seam} color="#3d3936" roughness={0.6} />
 
-      {/* The control recess: sloping darker wall, a black rim, then the gloss black panel. */}
-      <Decal geometry={flat.recess} color="#8f8984" metalness={0.85} roughness={0.26} />
+      {/* The control recess: sloping silver wall that narrows into the bar between the shells, a black rim, then the gloss black panel. */}
+      <Decal geometry={flat.recess} {...mat.bar} />
+      <Decal geometry={flat.bar} {...mat.bar} />
+      <Decal geometry={flat.barEdge} color="#3d3936" roughness={0.6} polygonOffsetFactor={-2} />
       <Decal geometry={flat.outline} color="#050505" roughness={0.5} />
       <Decal geometry={flat.panel} {...mat.gloss} />
 
       {/* Flash window wrapping over the front edge on the lens side. */}
       <Decal geometry={flat.flash} map={textures.flash} {...mat.print} />
 
-      {/* Printed markings along the back edge, and ON/OFF on the black panel. */}
+      {/* Printed markings along the back edge, the model name, and ON/OFF on the black panel. */}
       <Decal geometry={flat.print} map={textures.print} {...mat.print} />
+      <Decal geometry={flat.ixy} map={textures.ixy} {...mat.print} />
       <Decal geometry={flat.onOff} map={onOff.map} {...mat.print} polygonOffsetFactor={-3} />
 
       {/* The buttons. The top slopes down from the screen side towards the
@@ -333,8 +355,8 @@ function Top() {
           {/* Shutter: chrome zoom ring in a dark recess, zoom lever tab at the front, notch at the back. */}
           <group position={[shutter.x, panelTop, shutter.z]}>
             {/* Runs down into the body, so no gap shows where the top curves away at the front. */}
-            <mesh position={[0, -0.0095, 0]}>
-              <cylinderGeometry args={[0.152, 0.152, 0.02, 48]} />
+            <mesh position={[0, -0.0295, 0]}>
+              <cylinderGeometry args={[0.152, 0.152, 0.06, 48]} />
               <meshStandardMaterial color="#060606" roughness={0.5} />
             </mesh>
             <mesh rotation={[QUARTER, 0, 0]} position={[0, 0.012, 0]}>
@@ -365,7 +387,7 @@ function Top() {
           </group>
 
           {/* Mode switch: slider at the lens-side end of its slot. */}
-          <group position={[mode.x, panelTop, mode.z]}>
+          <group position={[mode.x, panelTop + 0.003, mode.z]}>
             <FlatRound w={0.178} d={0.09} r={0.035} y={0.0006} color="#3a3836" metalness={0.5} roughness={0.35} />
             <FlatRound w={0.162} d={0.074} r={0.03} y={0.0012} color="#070707" roughness={0.4} />
             <group position={[0.038, 0, 0]}>
@@ -444,11 +466,10 @@ function Back({ screen }: { screen?: Texture }) {
   const dial = { x: -1.0, y: 0, w: 0.422, h: 0.396, r: 0.19 }
   return (
     <group>
-      {/* Raised frame around the screen, then the screen. The frame is deep enough
-          to stay buried where the back curves away at its top and bottom. */}
-      <RoundedBox args={[1.91, 1.31, 0.04]} radius={0.008} position={[0.23, -0.015, BACK + 0.01]}>
-        <meshStandardMaterial {...mat.panel} />
-      </RoundedBox>
+      {/* The screen's rectangle, standing up from the back. */}
+      <group position={[SCREEN_FRAME.x, SCREEN_FRAME.y, BACK + SCREEN_FRAME.depth]} rotation={OUT_OF_BACK}>
+        <RoundButton w={SCREEN_FRAME.w} d={SCREEN_FRAME.h} r={0.02} bevel={0.008} height={SCREEN_FRAME.height + SCREEN_FRAME.depth} {...mat.panel} />
+      </group>
       <mesh position={SCREEN.position} rotation={[0, HALF_TURN, 0]}>
         <planeGeometry args={SCREEN.size} />
         {screen ? (
@@ -459,22 +480,25 @@ function Back({ screen }: { screen?: Texture }) {
         )}
       </mesh>
 
-      <BackButton map={faces.play} x={near} y={0.373} {...button} />
-      <BackButton map={faces.record} x={far} y={0.373} {...button} />
-      <BackButton map={faces.wifi} x={near} y={-0.372} {...button} />
-      <BackButton map={faces.menu} x={far} y={-0.372} {...button} />
+      {/* Everything beside the screen sits lower, past the step in the body. */}
+      <group position={[0, 0, STEP]}>
+        <BackButton map={faces.play} x={near} y={0.373} {...button} />
+        <BackButton map={faces.record} x={far} y={0.373} {...button} />
+        <BackButton map={faces.wifi} x={near} y={-0.372} {...button} />
+        <BackButton map={faces.menu} x={far} y={-0.372} {...button} />
 
-      {/* Four-way control dial, a rounded square nearly as tall as it is wide,
-          with FUNC./SET in the middle. */}
-      <BackButton map={faces.dial} {...dial} height={0.009} recess={0.014} />
-      <BackButton map={faces.func} x={dial.x} y={dial.y} {...button} base={0.009} height={0.006} recess={0} />
+        {/* Four-way control dial, a rounded square nearly as tall as it is wide,
+            with FUNC./SET in the middle. */}
+        <BackButton map={faces.dial} {...dial} height={0.009} recess={0.014} />
+        <BackButton map={faces.func} x={dial.x} y={dial.y} {...button} base={0.009} height={0.006} recess={0} />
 
-      {/* Movie icon printed above the record button. */}
-      <Sticker map={faces.movie} size={[0.06, 0.06]} rotation={[0, HALF_TURN, 0]} position={[far, 0.525, BACK - 0.001]} />
+        {/* Movie icon printed above the record button. */}
+        <Sticker map={faces.movie} size={[0.06, 0.06]} rotation={[0, HALF_TURN, 0]} position={[far, 0.525, BACK - 0.001]} />
 
-      {/* Status lamp: a small dark rounded square. */}
-      <group position={[-0.814, -0.516, BACK]} rotation={OUT_OF_BACK}>
-        <FlatRound w={0.026} d={0.03} r={0.008} y={0.001} {...mat.gloss} />
+        {/* Status lamp: a small dark rounded square. */}
+        <group position={[-0.814, -0.516, BACK]} rotation={OUT_OF_BACK}>
+          <FlatRound w={0.026} d={0.03} r={0.008} y={0.001} {...mat.gloss} />
+        </group>
       </group>
     </group>
   )
@@ -507,6 +531,100 @@ function Sides() {
   )
 }
 
+/** Bumps the camera stands on: where they are in references/bottom.png, and their radius there. */
+const FEET = [
+  [152, 128, 23],
+  [117, 450, 27],
+  [970, 483, 46],
+  [2438, 190, 22],
+  [2425, 385, 24],
+]
+const SCREWS = [
+  [833, 202],
+  [1135, 393],
+]
+/** Plain round plugs beside the screws. */
+const PLUGS = [
+  [1132, 195],
+  [830, 397],
+]
+
+/** Puts parts on the bottom at a point in references/bottom.png, with their y axis pointing out of it. */
+function OnBottom({ at: [px, py], children }: { at: number[]; children: ReactNode }) {
+  const { x, z } = bottomPoint(px, py)
+  return (
+    <group position={[x, bottomY(x, z), z]} rotation={[HALF_TURN, 0, 0]}>
+      {children}
+    </group>
+  )
+}
+
+function Bottom() {
+  const textures = useMemo(() => ({ markings: bottomTexture(), screw: screwTexture() }), [])
+  const markings = useMemo(() => {
+    const a = bottomPoint(BOTTOM_PHOTO.left, BOTTOM_PHOTO.top)
+    const b = bottomPoint(BOTTOM_PHOTO.right, BOTTOM_PHOTO.bottom)
+    // Facing down, with the texture's top towards the back.
+    const plane = sheet(a.x - b.x, b.z - a.z).rotateX(QUARTER).rotateY(HALF_TURN)
+    return onBottom(plane.translate((a.x + b.x) / 2, 0, (a.z + b.z) / 2), 0.001)
+  }, [])
+
+  return (
+    <group>
+      {/* Seams, info label, hinge and the markings on the card and battery door. */}
+      <Decal geometry={markings} map={textures.markings} metalness={0.35} roughness={0.45} />
+
+      {/* Tripod socket: a chrome collar around a threaded hole. */}
+      <OnBottom at={[985, 298]}>
+        <mesh position={[0, 0.002, 0]} rotation={[-QUARTER, 0, 0]}>
+          <circleGeometry args={[0.107, 64]} />
+          <meshStandardMaterial color="#1b1714" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.003, 0]} rotation={[QUARTER, 0, 0]}>
+          <torusGeometry args={[0.092, 0.011, 16, 64]} />
+          <meshStandardMaterial {...mat.chrome} />
+        </mesh>
+        <mesh position={[0, 0.003, 0]} rotation={[QUARTER, 0, 0]}>
+          <torusGeometry args={[0.074, 0.007, 16, 64]} />
+          <meshStandardMaterial {...mat.brushed} />
+        </mesh>
+        <mesh position={[0, 0.004, 0]} rotation={[-QUARTER, 0, 0]}>
+          <circleGeometry args={[0.066, 48]} />
+          <meshBasicMaterial color="#030303" />
+        </mesh>
+      </OnBottom>
+
+      {SCREWS.map((at, i) => (
+        <OnBottom key={i} at={at}>
+          <Sticker map={textures.screw} size={[0.092, 0.092]} position={[0, 0.002, 0]} rotation={[-QUARTER, 0, 0]} />
+        </OnBottom>
+      ))}
+
+      {PLUGS.map((at, i) => (
+        <OnBottom key={i} at={at}>
+          <mesh position={[0, 0.0015, 0]} rotation={[-QUARTER, 0, 0]}>
+            <circleGeometry args={[0.037, 40]} />
+            <meshStandardMaterial color="#6f6762" metalness={0.6} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.0025, 0]} rotation={[-QUARTER, 0, 0]}>
+            <circleGeometry args={[0.034, 40]} />
+            <meshStandardMaterial {...mat.panel} />
+          </mesh>
+        </OnBottom>
+      ))}
+
+      {FEET.map(([px, py, r], i) => (
+        <OnBottom key={i} at={[px, py]}>
+          <mesh scale={[1, 0.28, 1]}>
+            <sphereGeometry args={[r / BOTTOM_SCALE, 32, 16]} />
+            <meshStandardMaterial {...mat.body} />
+          </mesh>
+        </OnBottom>
+      ))}
+    </group>
+  )
+}
+
 /** `screen` is what the display on the back shows; without it the display is off. */
 export function ElphCamera({ screen }: { screen?: Texture }) {
   const body = useMemo(() => bodyGeometry(), [])
@@ -519,6 +637,7 @@ export function ElphCamera({ screen }: { screen?: Texture }) {
       <Top />
       <Back screen={screen} />
       <Sides />
+      <Bottom />
     </group>
   )
 }
