@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { allPhotos } from '../content'
 import { prefersReducedMotion } from '../motion'
+import { useNote } from './useNote'
 
 /**
  * Stickers that can be picked up, swung around and thrown. A held sticker
@@ -9,6 +10,8 @@ import { prefersReducedMotion } from '../motion'
  */
 
 const stickers = allPhotos.flatMap((photo, i) => (photo.stickers ?? []).map((s) => ({ ...s, photo: i })))
+/** The sticker with something to say to new visitors. */
+const talker = stickers.findIndex((s) => s.note)
 
 const CLICK_SLOP = 4
 /** How much bigger a held sticker gets. */
@@ -60,8 +63,10 @@ const rotate = (x: number, y: number, angle: number) => ({
 })
 const baseTurn = (i: number) => (stickers[i].turn * Math.PI) / 180
 
-export function Stickers() {
+export function Stickers({ visible }: { visible: boolean }) {
   const layer = useRef<HTMLDivElement>(null)
+  const note = useRef<HTMLParagraphElement>(null)
+  const { shown, hide } = useNote(note, visible)
   const bodies = useRef<Body[]>(
     stickers.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, swing: 0, swingV: 0, lift: 0, home: null })),
   )
@@ -76,6 +81,14 @@ export function Stickers() {
     const b = bodies.current[i]
     image(i).style.transform =
       `translate(${b.x}px, ${b.y}px) translate(-50%, -50%) rotate(${baseTurn(i) + b.swing}rad) scale(${1 + LIFT * b.lift})`
+  }
+
+  /** Puts the note's point right above the middle of its sticker. */
+  const placeNote = () => {
+    if (!note.current) return
+    const b = bodies.current[talker]
+    note.current.style.left = `${b.x}px`
+    note.current.style.top = `${b.y - image(talker).offsetHeight / 2}px`
   }
 
   /** Keeps a sticker on the roll. */
@@ -183,6 +196,7 @@ export function Stickers() {
         image(i).style.width = `${(s.width / 100) * unit}px`
         draw(i)
       })
+      placeNote()
     }
     const observer = new ResizeObserver(place)
     observer.observe(track)
@@ -224,6 +238,7 @@ export function Stickers() {
     h.samples = [...h.samples.slice(-7), { x: h.x, y: h.y, t: performance.now() }]
     if (h.moved || Math.hypot(h.x - h.startX, h.y - h.startY) < CLICK_SLOP) return
     h.moved = true
+    if (shown || h.body === talker) hide()
     top.current += 1
     e.currentTarget.style.zIndex = String(top.current)
     e.currentTarget.classList.add('held')
@@ -262,23 +277,31 @@ export function Stickers() {
   }
 
   return (
-    <div className="stickers" ref={layer} aria-hidden>
-      {stickers.map((s, i) => (
-        <img
-          key={`${s.photo}-${s.name}`}
-          src={`/stickers/${s.name}.png`}
-          alt=""
-          draggable={false}
-          onPointerDown={(e) => {
-            justDragged.current = false
-            onPointerDown(e, i)
-          }}
-          onPointerMove={onPointerMove}
-          onPointerUp={letGo}
-          onPointerCancel={letGo}
-          onClick={onClick}
-        />
-      ))}
-    </div>
+    <>
+      <div className="stickers" ref={layer} aria-hidden>
+        {stickers.map((s, i) => (
+          <img
+            key={`${s.photo}-${s.name}`}
+            src={`/stickers/${s.name}.png`}
+            alt=""
+            draggable={false}
+            onLoad={i === talker ? placeNote : undefined}
+            onPointerDown={(e) => {
+              justDragged.current = false
+              onPointerDown(e, i)
+            }}
+            onPointerMove={onPointerMove}
+            onPointerUp={letGo}
+            onPointerCancel={letGo}
+            onClick={onClick}
+          />
+        ))}
+      </div>
+      {talker >= 0 && (
+        <p className="sticker-note" ref={note} data-shown={shown}>
+          {stickers[talker].note}
+        </p>
+      )}
+    </>
   )
 }

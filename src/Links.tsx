@@ -13,6 +13,14 @@ const ICONS: Record<string, string> = {
   email: 'M1.5 2.5h13L8 8zM.5 3.6 8 10l7.5-6.4v9.9H.5z',
 }
 
+/** How far across each drawing starts, and how wide it is, so the gaps between them come out even. */
+const SPAN: Record<string, [start: number, width: number]> = {
+  github: [0, 16],
+  linkedin: [1.25, 13.75],
+  resume: [2.5, 11.5],
+  email: [0.5, 15],
+}
+
 /** What shows under the icons while pointing at one: where it goes, without the technical start. */
 function hint(label: string, url: string | null) {
   if (label === 'resume') return 'download'
@@ -31,8 +39,9 @@ export function Links() {
       {site.links.map(({ label, url }) => {
         // Links still to be filled in show faintly, and only while working on the site.
         if (!url && !import.meta.env.DEV) return null
+        const [start, width] = SPAN[label] ?? [0, 16]
         const face = ICONS[label] ? (
-          <svg viewBox="0 0 16 16" aria-hidden>
+          <svg viewBox={`${start} 0 ${width} 16`} aria-hidden>
             <path d={ICONS[label]} fillRule="evenodd" />
           </svg>
         ) : (

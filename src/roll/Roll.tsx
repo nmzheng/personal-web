@@ -5,6 +5,7 @@ import { newTab } from '../newTab'
 import { lastSpot, remember } from '../spot'
 import { PhotoImage } from './PhotoImage'
 import { Stickers } from './Stickers'
+import { Title } from './Title'
 
 const CLICK_SLOP = 6
 /**
@@ -167,7 +168,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
         {sections.map((section, n) => (
           <section key={section.id} data-section={section.id} aria-label={section.title}>
             <header>
-              <h2>{section.title}</h2>
+              <Title>{section.title}</Title>
               <p>{section.intro}</p>
               {n === 0 && <p className="welcome">{site.welcome}</p>}
             </header>
@@ -231,7 +232,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
             })}
           </p>
         </footer>
-        <Stickers />
+        <Stickers visible={visible} />
       </div>
     </main>
   )

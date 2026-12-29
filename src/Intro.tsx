@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 import { site } from './content'
+import { ink, lineUp } from './lineUp'
 
 /** Width of the drawn letters, as a multiple of the font size. */
 function inkWidth(text: string, style: CSSStyleDeclaration) {
-  const ctx = document.createElement('canvas').getContext('2d')!
-  ctx.font = `${style.fontWeight} 1000px ${style.fontFamily}`
-  const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = ctx.measureText(text)
-  const spacing = (parseFloat(style.letterSpacing) || 0) / parseFloat(style.fontSize)
-  return (left + right) / 1000 + spacing * (text.length - 1)
+  const { start, end } = ink(text, style)
+  return end - start
 }
 
 /** The narrowest `words` can be when they run over `lines` lines, given how wide a piece of text is. */
@@ -47,6 +45,7 @@ export function Intro() {
       text.style.fontSize = `${size}px`
       // A little wider than the letters, so rounding never pushes a word down.
       text.style.maxWidth = `${width + size * 0.2}px`
+      lineUp(title, text)
     }
     fit()
     // Measure again once the real font has loaded, and when the headline changes size.

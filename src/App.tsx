@@ -81,6 +81,8 @@ export default function App() {
   const goHome = (e: MouseEvent) => {
     if (opensElsewhere(e)) return
     e.preventDefault()
+    setTrying(false)
+    if (!open) return
     history.pushState(null, '', window.location.pathname)
     setTarget(null)
     setArrived(false)
@@ -134,25 +136,23 @@ export default function App() {
       <Roll visible={open && arrived} target={target ?? START} onSection={setCurrent} onPhoto={changePhoto} />
 
       <nav className="menu" aria-label="Main">
+        <a className="home" href="./" onClick={goHome}>
+          nicole zheng
+        </a>
         {open && arrived && (
-          <>
-            <a className="home" href="./" onClick={goHome}>
-              nicole zheng
-            </a>
-            <ul className="sections">
-              {sections.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    aria-current={current === s.id ? 'true' : undefined}
-                    onClick={(e) => goTo(e, s.id)}
-                  >
-                    {s.menu ?? s.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
+          <ul className="sections">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  aria-current={current === s.id ? 'true' : undefined}
+                  onClick={(e) => goTo(e, s.id)}
+                >
+                  {s.menu ?? s.title}
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
         <Links />
       </nav>
