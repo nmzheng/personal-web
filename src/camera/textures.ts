@@ -274,6 +274,18 @@ export function movieIconTexture() {
 /** The ridged plastic flash window. */
 export function flashTexture() {
   return canvasTexture(512, 128, (ctx, w, h) => {
+    // Its outline, cut away at the bottom left to make room for the lens.
+    const [left, top, right, bottom] = [3, 3, w - 3, h - 3]
+    ctx.beginPath()
+    ctx.moveTo(w * 0.3, top)
+    ctx.arcTo(right, top, right, h / 2, 26)
+    ctx.arcTo(right, bottom, w / 2, bottom, 26)
+    ctx.arcTo(w * 0.2, bottom, left, h * 0.42, 14)
+    ctx.arcTo(left, h * 0.42, left, top, 16)
+    ctx.arcTo(left, top, w * 0.3, top, 26)
+    ctx.closePath()
+    ctx.save()
+    ctx.clip()
     ctx.fillStyle = '#ebe8e3'
     ctx.fillRect(0, 0, w, h)
     for (let x = 0; x < w; x += 30) {
@@ -284,9 +296,10 @@ export function flashTexture() {
       ctx.fillStyle = g
       ctx.fillRect(x, 10, 30, h - 20)
     }
+    ctx.restore()
     ctx.strokeStyle = 'rgba(90,85,80,0.6)'
     ctx.lineWidth = 6
-    ctx.strokeRect(3, 3, w - 6, h - 6)
+    ctx.stroke()
   })
 }
 
