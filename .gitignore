@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Original photos and documents: they hold locations and private details.
+# Web copies without them go in public/photos/.
+/images/
+/references/*.HEIC

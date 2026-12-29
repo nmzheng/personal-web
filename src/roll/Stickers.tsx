@@ -170,7 +170,7 @@ export function Stickers() {
         const unit = photo.offsetWidth
         const home = {
           x: box.left + box.width / 2 - origin.left + (s.x / 100 - 0.5) * unit,
-          y: box.top + box.height / 2 - origin.top + (s.y / 100 - 0.5) * unit * 0.75,
+          y: box.top + box.height / 2 - origin.top + (s.y / 100 - 0.5) * box.height,
           unit,
         }
         const b = bodies.current[i]

@@ -1,5 +1,7 @@
 import type { Photo } from '../content'
 
+type Picture = Pick<Photo, 'image' | 'alt' | 'focus'>
+
 const TINTS = [
   ['#c9dbe4', '#7fa5bc'],
   ['#ebe0c8', '#c3ae84'],
@@ -8,8 +10,18 @@ const TINTS = [
 ]
 
 /** The photo, or rings on a plain colour until there is one. */
-export function PhotoImage({ photo, seed }: { photo: Photo; seed: number }) {
-  if (photo.image) return <img src={photo.image} alt={photo.alt ?? ''} draggable={false} loading="lazy" />
+export function PhotoImage({ photo, seed }: { photo: Picture; seed: number }) {
+  if (photo.image) {
+    return (
+      <img
+        src={photo.image}
+        alt={photo.alt ?? ''}
+        style={{ objectPosition: photo.focus }}
+        draggable={false}
+        loading="lazy"
+      />
+    )
+  }
   const [ground, line] = TINTS[(seed * 3 + (seed >> 2)) % TINTS.length]
   const cx = 60 + ((seed * 137) % 280)
   const cy = 50 + ((seed * 89) % 200)

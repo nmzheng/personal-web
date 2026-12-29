@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
-import { allPhotos, sections, type Place } from '../content'
+import { allPhotos, sections, site, type Photo, type Place } from '../content'
 import { prefersReducedMotion } from '../motion'
 import { PhotoImage } from './PhotoImage'
 import { Stickers } from './Stickers'
@@ -7,6 +7,11 @@ import { Stickers } from './Stickers'
 /** Small, uneven turns so the photos look laid out by hand. */
 const TURNS = [-1.6, 1.2, -0.7, 1.9, -1.1, 0.6]
 const CLICK_SLOP = 6
+/** How far the roll moves for each turn of the mouse wheel. */
+const WHEEL = 1.6
+
+const size = (photo: Photo) =>
+  photo.tall ? 'big tall' : photo.big ? 'big' : photo.small ? 'small' : undefined
 
 type Props = {
   visible: boolean
@@ -48,7 +53,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
       e.preventDefault()
       cancelAnimationFrame(drag.current.glide)
-      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 24 : 1)
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 24 : 1) * WHEEL
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -124,26 +129,30 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
       onClickCapture={onClickCapture}
     >
       <div className="track">
-        {sections.map((section) => (
+        {sections.map((section, n) => (
           <section key={section.id} data-section={section.id} aria-label={section.title}>
             <header>
               <h2>{section.title}</h2>
               <p>{section.intro}</p>
+              {n === 0 && <p className="welcome">{site.welcome}</p>}
             </header>
             <ul>
               {section.photos.map((photo) => {
                 const i = allPhotos.indexOf(photo)
                 return (
-                  <li key={photo.title} className={photo.big ? 'big' : undefined}>
+                  <li key={photo.title} className={size(photo)}>
                     <button
                       type="button"
-                      className="photo"
+                      className={photo.more ? 'photo pile' : 'photo'}
                       data-photo={i}
                       style={{ rotate: `${TURNS[i % TURNS.length]}deg` }}
                       onClick={() => onPhoto(i)}
                     >
                       <PhotoImage photo={photo} seed={i} />
-                      <span className="title">{photo.title}</span>
+                      <span className="title">
+                        {photo.title}
+                        {photo.more && <small>{photo.more.length + 1} photos</small>}
+                      </span>
                       <span className="caption">{photo.caption}</span>
                     </button>
                   </li>
