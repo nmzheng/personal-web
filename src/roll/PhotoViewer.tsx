@@ -1,43 +1,62 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { allPhotos } from '../content'
 import { PhotoImage } from './PhotoImage'
+import { useSwipe } from './useSwipe'
 
 type Props = { index: number | null; onChange: (index: number | null) => void }
 
-/** How far a finger has to move sideways to flip to the next photo in a pile. */
-const SWIPE = 40
+/** Every photo there is, piles included, in the order they are flipped through. */
+const slides = allPhotos.flatMap((photo, index) =>
+  [photo, ...(photo.more ?? [])].map((page, n) => ({
+    index,
+    page: n,
+    /** What is on this page, with the first one filling in for anything it leaves out. */
+    content: { ...photo, ...page, focus: undefined },
+  })),
+)
+const firstOf = (index: number) => slides.findIndex((s) => s.index === index)
 
-/** One photo, or a pile of them, opened up with its story. */
+/**
+ * One photo opened up with its story. Clicking or swiping it goes through its
+ * pile, then on to the next story. The buttons go straight to another story.
+ */
 export function PhotoViewer({ index, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOpen = index !== null
   const [copied, setCopied] = useState<number | null>(null)
-  // Which photo of the pile is on top. Opening another story starts from its first.
-  const [flip, setFlip] = useState({ index, page: 0 })
-  const page = flip.index === index ? flip.page : 0
-  const touch = useRef(0)
+  // Opening another story starts from the first photo of its pile.
+  const [last, setLast] = useState(0)
+  const at = index === null ? 0 : slides[last].index === index ? last : firstOf(index)
 
   useEffect(() => {
-    if (isOpen) dialog.current?.showModal()
-    else dialog.current?.close()
+    if (isOpen) {
+      dialog.current?.showModal()
+      // Without this the first button is outlined before anyone has used it.
+      dialog.current?.focus()
+    } else {
+      dialog.current?.close()
+    }
   }, [isOpen])
 
-  // The button that was used can disappear or switch off on the next story.
-  // Keep the focus in here, or the arrow keys stop working.
+  // Buttons switch off at the first and last photo. Keep the focus in here
+  // then, or the arrow keys stop working.
   useEffect(() => {
     const el = dialog.current
     const focused = document.activeElement
     if (isOpen && el && (!el.contains(focused) || focused?.matches(':disabled'))) el.focus()
-  }, [isOpen, index])
+  }, [isOpen, at])
 
-  const photo = index === null ? null : allPhotos[index]
-  const pages = photo ? [photo, ...(photo.more ?? [])] : []
-  const shown = photo ? { ...photo, focus: undefined, ...pages[page] } : null
-  /** Goes round to the start after the last one. */
-  const turn = (by: number) => setFlip({ index, page: (page + by + pages.length) % pages.length })
-  const step = (by: number) => {
-    if (index !== null && allPhotos[index + by]) onChange(index + by)
-  }
+  const show = useCallback(
+    (slide: number) => {
+      setLast(slide)
+      onChange(slides[slide].index)
+    },
+    [onChange],
+  )
+  const { picture, strip, go, handlers } = useSwipe(at, slides.length, show, isOpen)
+
+  const { content } = slides[at]
+  const pile = isOpen ? slides.filter((s) => s.index === index) : []
 
   return (
     <dialog
@@ -45,59 +64,71 @@ export function PhotoViewer({ index, onChange }: Props) {
       className="viewer"
       tabIndex={-1}
       aria-labelledby="viewer-title"
-      onClose={() => onChange(null)}
+      onClose={() => {
+        setLast(0)
+        onChange(null)
+      }}
       onClick={(e) => {
         if (e.target === dialog.current) onChange(null)
       }}
       onKeyDown={(e) => {
-        // Through the pile first, then on to the next story.
-        const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-        if (!by) return
-        if (pages[page + by]) turn(by)
-        else step(by)
+        if (e.key === 'ArrowRight') go(1)
+        if (e.key === 'ArrowLeft') go(-1)
       }}
     >
-      {photo && shown && index !== null && (
+      {isOpen && (
         <div className="viewer-body">
-          <div
-            className="picture"
-            onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-            onTouchEnd={(e) => {
-              const moved = e.changedTouches[0].clientX - touch.current
-              if (pages.length > 1 && Math.abs(moved) > SWIPE) turn(moved < 0 ? 1 : -1)
-            }}
-          >
-            <PhotoImage key={shown.image} photo={shown} seed={index} />
-            {pages.length > 1 && (
-              <div className="flip">
-                <button type="button" aria-label="Previous photo in this pile" onClick={() => turn(-1)}>
-                  ←
-                </button>
-                <span aria-live="polite">
-                  {page + 1} of {pages.length}
-                </span>
-                <button type="button" aria-label="Next photo in this pile" onClick={() => turn(1)}>
-                  →
-                </button>
+          <div className="picture" ref={picture} {...handlers}>
+            <div className="strip" ref={strip}>
+              {[at - 1, at, at + 1].map(
+                (n) =>
+                  slides[n] && (
+                    <div
+                      key={n}
+                      className="slide"
+                      style={{ left: `${(n - at) * 100}%`, right: `${(at - n) * 100}%` }}
+                      aria-hidden={n !== at}
+                    >
+                      <PhotoImage photo={slides[n].content} seed={slides[n].index} eager />
+                    </div>
+                  ),
+              )}
+            </div>
+            <button
+              type="button"
+              className="tap"
+              aria-label="Next photo"
+              disabled={at === slides.length - 1}
+              onClick={() => go(1)}
+            />
+            {pile.length > 1 && (
+              <div className="dots" role="img" aria-label={`Photo ${slides[at].page + 1} of ${pile.length}`}>
+                {pile.map((s) => (
+                  <i key={s.page} className={s.page === slides[at].page ? 'now' : undefined} />
+                ))}
               </div>
             )}
           </div>
           <div className="story">
-            <h2 id="viewer-title">{shown.title}</h2>
-            <p className="caption">{shown.caption}</p>
-            {shown.story.map((text) => (
+            <h2 id="viewer-title">{content.title}</h2>
+            <p className="caption">{content.caption}</p>
+            {content.story.map((text) => (
               <p key={text}>{text}</p>
             ))}
-            {photo.link && (
+            {content.link && (
               <p>
-                <a href={photo.link.url}>{photo.link.label}</a>
+                <a href={content.link.url}>{content.link.label}</a>
               </p>
             )}
             <div className="controls">
-              <button type="button" disabled={index === 0} onClick={() => step(-1)}>
+              <button type="button" disabled={index === 0} onClick={() => show(firstOf(index - 1))}>
                 previous
               </button>
-              <button type="button" disabled={index === allPhotos.length - 1} onClick={() => step(1)}>
+              <button
+                type="button"
+                disabled={index === allPhotos.length - 1}
+                onClick={() => show(firstOf(index + 1))}
+              >
                 next
               </button>
               <button

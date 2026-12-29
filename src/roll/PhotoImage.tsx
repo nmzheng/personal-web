@@ -10,7 +10,7 @@ const TINTS = [
 ]
 
 /** The photo, or rings on a plain colour until there is one. */
-export function PhotoImage({ photo, seed }: { photo: Picture; seed: number }) {
+export function PhotoImage({ photo, seed, eager }: { photo: Picture; seed: number; eager?: boolean }) {
   if (photo.image) {
     return (
       <img
@@ -18,7 +18,7 @@ export function PhotoImage({ photo, seed }: { photo: Picture; seed: number }) {
         alt={photo.alt ?? ''}
         style={{ objectPosition: photo.focus }}
         draggable={false}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
       />
     )
   }

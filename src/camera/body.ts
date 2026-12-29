@@ -29,9 +29,16 @@ export const TOP = H / 2;
 const GRIP_TAPER = 0.26;
 const LENS_TAPER = 0.06;
 
-/** Where the lens comes out, and how far the front swells up around it. */
+/** Where the lens comes out, and the level the front rises to around it. */
 export const LENS_X = 0.295;
-const SWELL = 0.036;
+export const LENS_LEVEL = FRONT + 0.02;
+/**
+ * The rounded collar around the lens: level out to `inner`, then rounding back
+ * by `depth` at `outer`. On the front only a thin lip of it shows; at the top
+ * and bottom, where the front rounds off, more does. `blend` softens the
+ * curves where it meets the body. Measured from references/top.png.
+ */
+const COLLAR = { inner: 0.645, outer: 0.678, depth: 0.13, blend: 0.07 };
 
 /** Rounding of the left and right ends. */
 const END_ROUND = 0.03;
@@ -114,9 +121,10 @@ export const SCREEN: { position: [number, number, number]; size: [number, number
 /** The strap's mounting loop, on the grip side near the back, beside the port door. */
 export const LUG: [number, number, number] = [-W / 2 - 0.02, -0.1, -0.15];
 
-/** Points round each corner, and along the front face. */
+/** Points round each corner, and along the front face. The front's have the curves around the lens to follow. */
 const CORNER_POINTS = 14;
-const FACE_POINTS = 72;
+const FRONT_CORNER_POINTS = 40;
+const FACE_POINTS = 144;
 /** Points along each flat stretch of the top and bottom, so the shine runs smoothly into the corners. */
 const FLAT_POINTS = 10;
 
@@ -149,9 +157,9 @@ function sideOutline(front: number, back: number, backCorner?: { z: number; y: n
   // The top and bottom each have a point at z = 0, where the scaling of the
   // front half meets the back half's.
   flat(0, face(-TOP) - f.z, () => -TOP);
-  const quarter = (i: number) => (i / CORNER_POINTS) * (Math.PI / 2);
-  for (let i = 0; i <= CORNER_POINTS; i++) {
-    const a = quarter(i);
+  const quarter = (i: number, points = CORNER_POINTS) => (i / points) * (Math.PI / 2);
+  for (let i = 0; i <= FRONT_CORNER_POINTS; i++) {
+    const a = quarter(i, FRONT_CORNER_POINTS);
     const y = -TOP + f.y * (1 - Math.sin(Math.PI / 2 - a));
     pts.push(new Vector2(face(y) - f.z * (1 - Math.sin(a)), y));
   }
@@ -161,8 +169,8 @@ function sideOutline(front: number, back: number, backCorner?: { z: number; y: n
     const t = i / FACE_POINTS;
     pts.push(new Vector2(face(mix(-faceEnd, faceEnd, t)), mix(-faceEnd, faceTop, t)));
   }
-  for (let i = 0; i <= CORNER_POINTS; i++) {
-    const a = quarter(i);
+  for (let i = 0; i <= FRONT_CORNER_POINTS; i++) {
+    const a = quarter(i, FRONT_CORNER_POINTS);
     const z = face(faceEnd + f.y * Math.sin(a)) - f.z * (1 - Math.cos(a));
     pts.push(new Vector2(z, top(z) - f.y * (1 - Math.sin(a))));
   }
@@ -210,11 +218,28 @@ function taperScale(x: number) {
   return 1 - (GRIP_TAPER * 1.15 * grip * grip) / (grip + 0.15) - LENS_TAPER * lens * lens;
 }
 
-/** How far the front swells out at (x, y) around the lens, for a point at `depth` on the side profile. */
-function swell(x: number, y: number, depth: number) {
-  // Only the front face; the top and bottom keep their shape, and the flash sits level.
-  const flash = ramp(x, 0.52, 0.67) * ramp(y, 0.44, 0.56);
-  return SWELL * ramp(Math.hypot(x - LENS_X, y), 0.8, 0.61) * ramp(depth, 0.17, 0.235) * (1 - flash);
+/** How far forward the collar around the lens reaches at (x, y). */
+function collarZ(x: number, y: number) {
+  const { inner, outer, depth } = COLLAR;
+  const t = Math.max(Math.hypot(x - LENS_X, y) - inner, 0) / (outer - inner);
+  // A quarter of an ellipse, carrying on in a straight line once it is steep.
+  const steep = 0.9;
+  const u = Math.min(t, steep);
+  const root = Math.sqrt(1 - u * u);
+  return LENS_LEVEL - depth * (1 - root + ((t - u) * steep) / Math.sqrt(1 - steep * steep));
+}
+
+/**
+ * Joins the collar around the lens onto the front. Takes and returns the
+ * front's z at (x, y), for a point at `depth` on the side profile.
+ */
+function swell(x: number, y: number, z: number, depth: number) {
+  const collar = collarZ(x, y);
+  // No softening right at the ring, so it stands out evenly all the way round.
+  const blend = COLLAR.blend * ramp(Math.hypot(x - LENS_X, y), COLLAR.inner, COLLAR.outer) + 1e-6;
+  const near = Math.max(blend - Math.abs(collar - z), 0) / blend;
+  const joined = Math.max(collar, z) + (near * near * blend) / 4;
+  return z + (joined - z) * ramp(depth, 0.13, 0.2);
 }
 
 /** Depth on the straight side profile that ends up at world depth z, at a given x. */
@@ -228,7 +253,7 @@ function crossSection(x: number): [number, number][] {
   return sideOutline(frontEnd(x), backEnd(x)).map((point) => {
     // The back rounds off half as much, so it stays flat right up to the ends.
     const { x: z, y } = moveIn(point, inset, 0.5);
-    return [y, z * (z > 0 ? taperScale(x) : backScale(x)) + swell(x, y, z)];
+    return [y, swell(x, y, z * (z > 0 ? taperScale(x) : backScale(x)), z)];
   });
 }
 
@@ -244,7 +269,10 @@ export function bodyGeometry(): BufferGeometry {
   };
   stretch(-straight, GRIP_STEP.to, 0.016);
   stretch(GRIP_STEP.to, GRIP_STEP.from, 0.0035);
-  stretch(GRIP_STEP.from, LENS_STEP.from, 0.016);
+  // Closest around the lens, to follow the curves of the collar there.
+  stretch(GRIP_STEP.from, LENS_X - 0.75, 0.016);
+  stretch(LENS_X - 0.75, LENS_X + 0.75, 0.005);
+  stretch(LENS_X + 0.75, LENS_STEP.from, 0.016);
   stretch(LENS_STEP.from, straight, 0.0035);
   sections.push(straight, ...rounded);
 
@@ -259,7 +287,10 @@ export function bodyGeometry(): BufferGeometry {
     for (let j = 0; j < around; j++) {
       const k = (j + 1) % around;
       const [a, b] = [i * around + j, i * around + k];
-      index.push(a, a + around, b, b, a + around, b + around);
+      // Split each square along the curves around the lens rather than across
+      // them, or they'd look rippled.
+      if ((sections[i] - LENS_X) * outlines[i][j][0] < 0) index.push(a, a + around, b + around, a, b + around, b);
+      else index.push(a, a + around, b, b, a + around, b + around);
     }
   }
   // Close the two ends, fanning out from a point in the middle of each.
@@ -474,7 +505,7 @@ export function bottomY(x: number, z: number) {
 /** Depth of the body's front surface at (x, y). */
 export function frontSurfaceZ(x: number, y: number) {
   const depth = surfaceAt("front", x, y) - endInset(x);
-  return depth * taperScale(x) + swell(x, y, depth);
+  return swell(x, y, depth * taperScale(x), depth);
 }
 
 /**

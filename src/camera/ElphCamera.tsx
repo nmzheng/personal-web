@@ -22,7 +22,7 @@ import {
   bodyGeometry,
   controlPanelShape,
   controlRecessShape,
-  FRONT,
+  LENS_LEVEL,
   LENS_X,
   LUG,
   onBottom,
@@ -108,8 +108,12 @@ function FrontLabel({ text, font, color, length, stretch, x }: { text: string; f
   return <Decal geometry={geometry} map={map} {...mat.print} />
 }
 
-/** Front of the raised ring the lens comes out of. */
-const LENS_RING = FRONT + 0.058
+/** The two thin steps the lens comes out of, outside in: [radius, front]. Measured from references/top.png. */
+const LENS_STEPS = [
+  [0.622, LENS_LEVEL + 0.014],
+  [0.593, LENS_LEVEL + 0.03],
+]
+const LENS_RING = LENS_STEPS[1][1]
 
 function Lens() {
   const face = useMemo(() => lensFaceTexture(), [])
@@ -146,12 +150,13 @@ function Lens() {
 
   return (
     <group position={[LENS_X, 0, 0]}>
-      {/* Raised ring on the body that the lens comes out of. It runs back into
-          the body so no gap shows where the front curves away at its top and bottom. */}
-      <mesh rotation={FACE_FRONT} position={[0, 0, LENS_RING - 0.08]}>
-        <cylinderGeometry args={[0.62, 0.64, 0.16, 72]} />
-        <meshStandardMaterial {...mat.panel} />
-      </mesh>
+      {/* They run back into the body, so no gap shows around them. */}
+      {LENS_STEPS.map(([r, front]) => (
+        <mesh key={r} rotation={FACE_FRONT} position={[0, 0, front - 0.05]}>
+          <cylinderGeometry args={[r, r, 0.1, 96]} />
+          <meshStandardMaterial {...mat.panel} />
+        </mesh>
+      ))}
       <mesh position={[0, 0, LENS_RING + 0.0005]}>
         <ringGeometry args={[0.5, 0.56, 72]} />
         <meshStandardMaterial color="#77716d" metalness={0.8} roughness={0.35} />
