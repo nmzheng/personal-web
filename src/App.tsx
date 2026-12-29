@@ -133,7 +133,7 @@ export default function App() {
                     aria-current={current === s.id ? 'true' : undefined}
                     onClick={(e) => goTo(e, s.id)}
                   >
-                    {s.title}
+                    {s.menu ?? s.title}
                   </a>
                 </li>
               ))}

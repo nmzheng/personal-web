@@ -11,9 +11,15 @@ npm run dev
 
 ## change what it says
 
-all the text is in `src/content.ts`. anything in [square brackets] still needs writing.
+all the text is in `src/content.ts`.
 
-to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first.
+to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first. `big` makes it taller, `tall` is for upright photos, and `focus` picks which part shows when it's cropped. `small` makes it tiny. entries without a photo show drawn rings.
+
+to put several photos in one pile, list the others under `more`. each needs an `image`, `alt` and `caption`, and can have its own `title` and `story`.
+
+the little drawings (pickleball, matcha and so on) are in `public/drawings/`.
+
+original photos go in `images/`, which git ignores, so they never go online.
 
 the photo on the camera's screen is `portrait`, near the top of the file.
 
