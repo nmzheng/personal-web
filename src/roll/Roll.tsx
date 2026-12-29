@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { allPhotos, sections, site, type Photo, type Place } from '../content'
 import { prefersReducedMotion } from '../motion'
+import { newTab } from '../newTab'
+import { lastSpot, remember } from '../spot'
 import { PhotoImage } from './PhotoImage'
 import { Stickers } from './Stickers'
 
@@ -38,6 +40,8 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const drag = useRef({ active: false, moved: false, startX: 0, x: 0, speed: 0, glide: 0 })
   const wasVisible = useRef(false)
+  // Where the page loaded. After a reload, that is wherever the roll was left.
+  const loadedAt = useRef(target)
 
   useEffect(() => {
     const el = scroller.current
@@ -46,16 +50,33 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
       return
     }
     cancelAnimationFrame(drag.current.glide)
-    let left = el.querySelector<HTMLElement>(`[data-section="${target.section}"]`)?.offsetLeft ?? 0
-    if (target.photo !== null) {
-      const box = el.querySelector(`[data-photo="${target.photo}"]`)!.getBoundingClientRect()
-      left = el.scrollLeft + box.left + box.width / 2 - el.clientWidth / 2
+    const find = () => {
+      if (target === loadedAt.current && lastSpot?.middle !== undefined) {
+        return lastSpot.middle * el.scrollWidth - el.clientWidth / 2
+      }
+      if (target.photo !== null) {
+        const box = el.querySelector(`[data-photo="${target.photo}"]`)!.getBoundingClientRect()
+        return el.scrollLeft + box.left + box.width / 2 - el.clientWidth / 2
+      }
+      return el.querySelector<HTMLElement>(`[data-section="${target.section}"]`)?.offsetLeft ?? 0
     }
     // Jump when the roll first appears; slide when moving around inside it.
     const smooth = wasVisible.current && !prefersReducedMotion()
-    el.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' })
+    el.scrollTo({ left: find(), behavior: smooth ? 'smooth' : 'instant' })
     if (!wasVisible.current) el.focus({ preventScroll: true })
     wasVisible.current = true
+
+    // The titles change width when the font comes in, which moves everything
+    // after them. Line it up again, unless the roll has been moved since.
+    if (document.fonts.status !== 'loading') return
+    const placed = el.scrollLeft
+    let stale = false
+    document.fonts.ready.then(() => {
+      if (!stale && el.scrollLeft === placed) el.scrollTo({ left: find(), behavior: 'instant' })
+    })
+    return () => {
+      stale = true
+    }
   }, [visible, target])
 
   // A normal mouse wheel pulls the roll sideways. React's wheel events can't
@@ -75,6 +96,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
   const onScroll = () => {
     const el = scroller.current!
     const middle = el.scrollLeft + el.clientWidth / 2
+    remember({ middle: middle / el.scrollWidth })
     let current = sections[0].id
     for (const s of el.querySelectorAll<HTMLElement>('[data-section]')) {
       if (s.offsetLeft <= middle) current = s.dataset.section!
@@ -175,9 +197,15 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
                           />
                         )
                       })}
-                      <span className="title">
-                        {photo.title}
-                        {photo.more && <small>{photo.more.length + 1} photos</small>}
+                      <span className="heading">
+                        <span className="title">{photo.title}</span>
+                        {photo.tech && (
+                          <span className="tech">
+                            {photo.tech.map((name) => (
+                              <span key={name}>{name}</span>
+                            ))}
+                          </span>
+                        )}
                       </span>
                       <span className="caption">{photo.caption}</span>
                     </button>
@@ -188,7 +216,20 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
           </section>
         ))}
         <footer>
-          <p className="end">more memories in the making...</p>
+          <p className="end">{site.end}</p>
+          <p className="reach-out">
+            <span>{site.reachOut}</span>
+            {['email', 'linkedin'].map((label) => {
+              const url = site.links.find((link) => link.label === label)?.url
+              return (
+                url && (
+                  <a key={label} href={url} {...newTab(url)}>
+                    {url.startsWith('mailto:') ? url.slice('mailto:'.length) : label}
+                  </a>
+                )
+              )
+            })}
+          </p>
         </footer>
         <Stickers />
       </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { hashFor, placeFromHash, sectionOf, sections, site, type Place } from './content'
 import { Intro } from './Intro'
 import { Links } from './Links'
+import { Backup } from './scene/Backup'
 import { CameraScene } from './scene/CameraScene'
 import { PhotoBooth } from './booth/PhotoBooth'
 import { useBooth } from './booth/useBooth'
@@ -27,6 +28,8 @@ export default function App() {
   const open = target !== null
   const [trying, setTrying] = useState(false)
   const booth = useBooth(trying)
+  // True if 3D doesn't work here, so there is no camera to fly into.
+  const [flat, setFlat] = useState(false)
 
   const show = (index: number | null) => {
     shown.current = index
@@ -56,9 +59,16 @@ export default function App() {
     history.pushState(null, '', hashFor(START))
     setTarget({ ...START })
     setTrying(false)
-  }, [])
+    if (flat) setArrived(true)
+  }, [flat])
 
   const arrive = useCallback(() => setArrived(true), [])
+
+  const goFlat = () => {
+    setFlat(true)
+    setTrying(false)
+    setArrived(open)
+  }
 
   const goTo = (e: MouseEvent, section: string) => {
     if (opensElsewhere(e)) return
@@ -95,15 +105,17 @@ export default function App() {
 
   return (
     <>
-      <CameraScene
-        open={open}
-        trying={trying}
-        drawScreen={booth.draw}
-        arrived={arrived}
-        portrait={site.portrait}
-        onOpen={openCamera}
-        onArrive={arrive}
-      />
+      <Backup onFail={goFlat} onOpen={openCamera}>
+        <CameraScene
+          open={open}
+          trying={trying}
+          drawScreen={booth.draw}
+          arrived={arrived}
+          portrait={site.portrait}
+          onOpen={openCamera}
+          onArrive={arrive}
+        />
+      </Backup>
 
       <div className="landing" data-visible={!open && !trying} inert={open || trying}>
         <Intro />
@@ -111,9 +123,11 @@ export default function App() {
           <button type="button" onClick={openCamera}>
             {site.openLabel}
           </button>
-          <button type="button" onClick={() => setTrying(true)}>
-            {site.tryLabel}
-          </button>
+          {!flat && (
+            <button type="button" onClick={() => setTrying(true)}>
+              {site.tryLabel}
+            </button>
+          )}
         </div>
       </div>
 

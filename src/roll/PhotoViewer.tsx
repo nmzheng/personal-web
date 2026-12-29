@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { allPhotos } from '../content'
+import { newTab } from '../newTab'
+import { lastSpot, remember } from '../spot'
 import { PhotoImage } from './PhotoImage'
 import { useSwipe } from './useSwipe'
 
@@ -11,21 +13,28 @@ const slides = allPhotos.flatMap((photo, index) =>
     index,
     page: n,
     /** What is on this page, with the first one filling in for anything it leaves out. */
-    content: { ...photo, ...page, focus: undefined },
+    content: {
+      ...photo,
+      ...page,
+      focus: undefined,
+      // A photo with its own story isn't about the project itself.
+      tech: page === photo || !page.story ? photo.tech : undefined,
+    },
   })),
 )
 const firstOf = (index: number) => slides.findIndex((s) => s.index === index)
 
 /**
- * One photo opened up with its story. Clicking or swiping it goes through its
- * pile, then on to the next story. The buttons go straight to another story.
+ * One photo opened up with its story. Clicking it on the right, or swiping, goes
+ * through its pile, then on to the next story. Clicking on the left goes back. The buttons go straight to another story.
  */
 export function PhotoViewer({ index, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOpen = index !== null
   const [copied, setCopied] = useState<number | null>(null)
   // Opening another story starts from the first photo of its pile.
-  const [last, setLast] = useState(0)
+  // Reloading stays on the same photo of the pile.
+  const [last, setLast] = useState(slides[lastSpot?.slide ?? 0] ? (lastSpot?.slide ?? 0) : 0)
   const at = index === null ? 0 : slides[last].index === index ? last : firstOf(index)
 
   useEffect(() => {
@@ -46,6 +55,8 @@ export function PhotoViewer({ index, onChange }: Props) {
     if (isOpen && el && (!el.contains(focused) || focused?.matches(':disabled'))) el.focus()
   }, [isOpen, at])
 
+  useEffect(() => remember({ slide: at }), [at])
+
   const show = useCallback(
     (slide: number) => {
       setLast(slide)
@@ -56,6 +67,7 @@ export function PhotoViewer({ index, onChange }: Props) {
   const { picture, strip, go, handlers } = useSwipe(at, slides.length, show, isOpen)
 
   const { content } = slides[at]
+  const links = [content.link, content.code && { label: 'see the code', url: content.code }].filter((l) => !!l)
   const pile = isOpen ? slides.filter((s) => s.index === index) : []
 
   return (
@@ -96,6 +108,13 @@ export function PhotoViewer({ index, onChange }: Props) {
             </div>
             <button
               type="button"
+              className="tap back"
+              aria-label="Previous photo"
+              disabled={at === 0}
+              onClick={() => go(-1)}
+            />
+            <button
+              type="button"
               className="tap"
               aria-label="Next photo"
               disabled={at === slides.length - 1}
@@ -110,16 +129,24 @@ export function PhotoViewer({ index, onChange }: Props) {
             )}
           </div>
           <div className="story">
-            <h2 id="viewer-title">{content.title}</h2>
-            <p className="caption">{content.caption}</p>
-            {content.story.map((text) => (
-              <p key={text}>{text}</p>
-            ))}
-            {content.link && (
-              <p>
-                <a href={content.link.url}>{content.link.label}</a>
-              </p>
-            )}
+            {/* A new one each time, so every story starts from the top. */}
+            <div className="text" key={at}>
+              <h2 id="viewer-title">{content.title}</h2>
+              <p className="caption">{content.caption}</p>
+              {content.story.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+              {content.tech && <p className="tech">{content.tech.join(' · ')}</p>}
+              {links.length > 0 && (
+                <p className="out">
+                  {links.map(({ label, url }) => (
+                    <a key={url} href={url} {...newTab(url)}>
+                      {label}
+                    </a>
+                  ))}
+                </p>
+              )}
+            </div>
             <div className="controls">
               <button type="button" disabled={index === 0} onClick={() => show(firstOf(index - 1))}>
                 previous

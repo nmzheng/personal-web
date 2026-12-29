@@ -13,11 +13,13 @@ npm run dev
 
 all the text is in `src/content.ts`.
 
-to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first. `big` makes it taller, `tall` is for upright photos, and `focus` picks which part shows when it's cropped. `small` makes it tiny. entries without a photo show drawn rings.
+to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first. `big` makes it taller, `tall` is for upright photos, and `focus` picks which part shows when it's cropped. `small` makes it tiny. `tech` lists what a project was built with. entries without a photo show drawn rings.
 
 to put several photos in one pile, list the others under `more`. each needs an `image`, `alt` and `caption`, and can have its own `title` and `story`.
 
-the little drawings (pickleball, matcha and so on) are in `public/drawings/`.
+`link` is where a project's link goes, and `code` adds a "see the code" link next to it. only use `code` if the repo is public.
+
+the drawing for teaching is in `public/drawings/`.
 
 original photos go in `images/`, which git ignores, so they never go online.
 
@@ -29,10 +31,14 @@ every story has its own link, like `#projects/octopi`, made from its title. rena
 
 stickers are in `public/stickers/`. each photo lists which ones start on it and where.
 
+## link previews
+
+when the site's link is pasted somewhere, it shows `public/preview.jpg` and the intro from `src/content.ts`. the picture has the intro on it too, so retake it if the intro changes. vercel and netlify fill in the site's address by themselves. anywhere else, build with `SITE_URL=https://the-address`.
+
 ## where things are
 
 - `src/camera/`: the camera model, built in code from the photos in `references/`
-- `src/scene/`: the opening scene, the flip into the screen, and the water
+- `src/scene/`: the opening scene, the flip into the screen, and the water. if someone's computer has 3d turned off, they see `public/camera.webp` instead
 - `src/booth/`: "try the camera", where visitors take a photo of themselves on the camera's own display. it never leaves their device
 - `src/roll/`: the camera roll, the opened photo and the stickers
 - `src/index.css`: colours, type and layout

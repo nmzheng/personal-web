@@ -1,4 +1,5 @@
 import { site } from './content'
+import { newTab } from './newTab'
 
 /** Drawn on a 16 by 16 grid. Links without an icon show their label. */
 const ICONS: Record<string, string> = {
@@ -21,7 +22,7 @@ function hint(label: string, url: string | null) {
 /** Email opens in place and the resume downloads; everything else gets a new tab. */
 function opening(label: string, url: string) {
   if (label === 'resume') return { download: true }
-  return url.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' }
+  return newTab(url)
 }
 
 export function Links() {
