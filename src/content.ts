@@ -119,7 +119,7 @@ export const sections: Section[] = [
         caption: 'a fairer way to save power on hot days',
         story: [
           'when everyone runs their ac at once, the power grid struggles. commonwatt helps a utility ask buildings to use less, pays the ones that say yes, and makes sure the same neighborhoods are not asked every time.',
-          'an ai drafts the plan, another checks that it is fair, and a person makes the final call. i worked on the ai side.',
+          'an ai drafts the plan, another checks that it is fair, and a person makes the final call. i built the two ais that check each other, and a map that shows the plan across 2,289 boston buildings.',
           'made at a hackathon with two teammates, october 2026.',
         ],
         image: '/photos/commonwatt.webp',
@@ -138,11 +138,18 @@ export const sections: Section[] = [
         caption: 'help for hospital shift changes, hackmit 2026',
         story: [
           'when a hospital shift ends, one person has to hand everything they know to the next. baton drafts that handoff from the patient chart, and points out what is missing or contradictory.',
-          'i worked on the part that reads the notes and pulls out what matters, and on the logo: two hands passing a baton.',
+          'i built the part that reads the notes and pulls out what matters, and the page that shows it for each patient. i worked on the logo too: two hands passing a baton.',
         ],
         image: '/photos/baton.webp',
         alt: 'the baton logo, a drawing of one hand passing a blue baton to another',
         link: { label: 'try the demo', url: 'https://batoncom.vercel.app' },
+        more: [
+          {
+            caption: 'what it looks like. all the patients are made up',
+            image: '/photos/baton-site.webp',
+            alt: 'the baton website, with a list of patients and what still needs attention for each one',
+          },
+        ],
       },
       {
         title: 'f1 telemetry',
@@ -154,6 +161,25 @@ export const sections: Section[] = [
         image: '/photos/f1-telemetry.webp',
         alt: "a map of the bahrain track, colored by the car's speed",
         link: { label: 'see the code', url: 'https://github.com/nmzheng/f1-analyzer' },
+      },
+      {
+        title: 'robust credit allocation',
+        slug: 'credit',
+        caption: 'who should a bank lend more to?',
+        story: [
+          'a bank wants to raise some credit limits, but it can only guess who will stop paying. what if the guesses are wrong?',
+          "with two classmates, i used real records from 30,000 cardholders to build two plans: one that trusts its guesses, and one that plans for mistakes. in our worst-case test, the first one's expected losses went 40% over the bank's limit. the second stayed within it, for about 6% less expected profit, by changing only 12 of 4,500 decisions.",
+          'final project for 15.C57 at mit, december 2026.',
+        ],
+        image: '/photos/credit-problem.webp',
+        alt: 'a slide showing what happens when a bank raises a limit: the cardholder repays and it earns interest, or defaults and it loses the money',
+        more: [
+          {
+            caption: 'how it turned out',
+            image: '/photos/credit-results.webp',
+            alt: 'a slide of bar charts comparing the simple rule, the nominal plan and the robust plan. only the robust plan stays within the loss cap',
+          },
+        ],
       },
       {
         title: 'from the source',
@@ -169,14 +195,13 @@ export const sections: Section[] = [
       },
       {
         title: 'circuits',
-        caption: 'hearing aid and more',
+        caption: 'and a race car',
         story: [
           'i have hearing loss, so a friend and i built a hearing aid ourselves.',
           "it's an amplifier: sound goes in, gets louder, and comes out of the speaker at the front of this photo.",
         ],
         image: '/photos/hearing-aid.webp',
         alt: 'a breadboard full of wires next to a small speaker and two laptops',
-        small: true,
         more: [
           {
             title: 'breadboards',
@@ -192,16 +217,14 @@ export const sections: Section[] = [
             image: '/photos/robot-arm.webp',
             alt: 'a small machine made of popsicle sticks, motors and wires on a desk',
           },
+          {
+            title: 'race car',
+            caption: '2nd place, mit racecar grand prix, 2025',
+            story: ['our little car drove itself around a track that filled a whole ice rink, without the ice. we came in second!'],
+            image: '/photos/race-car.webp',
+            alt: 'a small robot car on an indoor track with cardboard walls',
+          },
         ],
-      },
-      {
-        title: 'race car',
-        caption: 'mit, 2025',
-        story: ['race day for our little car at mit. the track filled a whole ice rink, without the ice.'],
-        image: '/photos/race-car.webp',
-        alt: 'a small robot car on an indoor track with cardboard walls',
-        focus: '50% 75%',
-        small: true,
       },
     ],
   },
@@ -214,8 +237,9 @@ export const sections: Section[] = [
         title: 'euromonitor',
         caption: 'machine learning intern, vilnius, summer 2026',
         story: [
-          'i spent the summer in lithuania as a machine learning intern at euromonitor international.',
-          'i built models that sort products into the right categories. they are now used in production.',
+          'i spent the summer in lithuania as a machine learning intern at euromonitor international, a market research company.',
+          'i built more than 30 models that sort products into the right categories. clients use them now, on a platform with over 40 million products.',
+          'i also built a tool for checking the labels the models learn from. a lot of the job was finding out why a model was wrong, and fixing it: accuracy went from 65% to over 90%.',
         ],
         image: '/photos/euromonitor.webp',
         alt: 'nicole in the euromonitor international office, wearing a work badge',
@@ -239,85 +263,25 @@ export const sections: Section[] = [
       },
       {
         title: 'mit sloan',
-        caption: 'data science research assistant',
-        story: ["i do data science research with mit sloan, mit's school of management."],
+        caption: 'research assistant, spring 2026',
+        story: [
+          'how did each state earn, spend and borrow money between 1948 and 1980? the answers were in more than 2,000 scanned pages of old reports.',
+          'i built a pipeline that uses ai to turn those pages into data, and checks that caught thousands of wrong digits. now faculty can compare all 50 states over time.',
+        ],
         image: '/photos/mit-sloan.webp',
         alt: 'the mit sloan school of management logo',
         link: { label: 'see mit sloan', url: 'https://mitsloan.mit.edu' },
       },
       {
         title: 'mit political science',
-        caption: 'data science research assistant',
-        story: ["i do data science research with mit's political science department."],
+        caption: 'research assistant, winter 2025-26',
+        story: [
+          'a massachusetts law asks towns near public transit to allow more housing. i checked how 140 of them were doing.',
+          'i collected more than 600 zoning records from plans, meeting minutes and public comments, then built and presented an interactive dashboard to compare the towns.',
+        ],
         image: '/photos/mit-political-science.webp',
         alt: 'the mit political science logo',
         link: { label: 'see mit political science', url: 'https://polisci.mit.edu' },
-        stickers: [{ name: 'eecs-alliance', x: 74, y: 86, width: 46, turn: -5 }],
-      },
-    ],
-  },
-  {
-    id: 'about',
-    title: 'about me',
-    intro: "some of my favorite memories, and the people in them. there's always a little bit of nicole to it.",
-    photos: [
-      {
-        title: 'me',
-        caption: 'by the charles, october 2026',
-        story: [
-          "i'm nicole. i study cs & ai at mit.",
-          'i like coding, mahjong, matcha, and getting the little details right!',
-          "when i'm not at my laptop i'm probably painting, trying a new food, or looking at the brushstrokes in a museum.",
-        ],
-        image: '/photos/me.webp',
-        alt: 'nicole in a brown puffer jacket by the charles river in fall',
-        big: true,
-        stickers: [
-          { name: 'silly-goose', x: 90, y: 14, width: 20, turn: 9 },
-          { name: 'beaver', x: 11, y: 87, width: 24, turn: -6 },
-        ],
-      },
-      {
-        title: 'stories',
-        caption: "i love listening to other people's",
-        story: [
-          "i love hearing people's stories. everyone has a good one if you ask.",
-          'if you want to share yours, my email is at the top of the page.',
-        ],
-        image: '/drawings/stories.svg',
-        alt: 'a drawing of two speech bubbles',
-        stickers: [{ name: 'happiness-project', x: 80, y: 18, width: 38, turn: 7 }],
-      },
-      {
-        title: 'normal people',
-        caption: 'the book i want to read again',
-        story: ['by sally rooney. next on my list, for the second time.'],
-        image: '/drawings/reading.svg',
-        alt: 'a drawing of a blue book and a mug',
-      },
-      {
-        title: 'family',
-        caption: 'the most important people',
-        story: ['family is really important to me. this is christmas eve, 2026.'],
-        image: '/photos/family.webp',
-        alt: 'nicole and two family members with their arms around each other',
-        big: true,
-        more: [
-          {
-            title: 'two statues of liberty',
-            caption: 'liberty island, 2012',
-            story: ['me and my sister, doing our best impressions of the statue.'],
-            image: '/photos/liberty.webp',
-            alt: 'two little girls on a stone wall, each holding one arm up like the statue of liberty',
-          },
-          {
-            title: 'sushi, the early years',
-            caption: 'me and my sister, very focused',
-            story: ['i still feel this way about sushi.'],
-            image: '/photos/sushi-sisters.webp',
-            alt: 'two little girls eating sushi with chopsticks',
-          },
-        ],
       },
     ],
   },
@@ -348,6 +312,14 @@ export const sections: Section[] = [
         alt: 'a group of students behind a table of decorated cakes',
         focus: '50% 70%',
         link: { label: 'see mitit', url: 'https://mitit.org' },
+        more: [
+          {
+            caption: 'when i joined exec',
+            story: ['the slide says congrats to new exec, and one of the names on it is mine!'],
+            image: '/photos/mitit-exec.webp',
+            alt: 'eight students in front of a slide that says congrats to new exec',
+          },
+        ],
       },
       {
         title: 'teaching',
@@ -359,29 +331,6 @@ export const sections: Section[] = [
         image: '/drawings/teaching.svg',
         alt: 'a drawing of a chalkboard with a curved surface on it',
         stickers: [{ name: 'great-dome', x: 86, y: 84, width: 30, turn: 6 }],
-      },
-      {
-        title: 'model un',
-        caption: 'co-secretary-general, cnymun 2025',
-        story: [
-          'at my first conference i froze the first time i had to speak. i still went home with best new delegate.',
-          'eleven conferences later i was helping run one, and opened it in front of a room full of delegates. this is where i learned to be confident.',
-        ],
-        image: '/photos/model-un.webp',
-        alt: 'nicole smiling behind a podium on a stage',
-        link: { label: 'see cnymun', url: 'https://cnymun.org' },
-        stickers: [{ name: 'make-yourself-proud', x: 87, y: 16, width: 27, turn: 6 }],
-      },
-      {
-        title: 'sciexcite',
-        caption: 'co-ceo, science for kids',
-        story: [
-          'a student-run nonprofit that brings hands-on science to kids who might not get it otherwise.',
-          'it had stopped during covid. we brought it back, with 15 volunteers and more than 150 kids a year.',
-        ],
-        image: '/photos/sciexcite.webp',
-        alt: 'a board of colorful magnet letters that spell sciexcite',
-        focus: '50% 78%',
       },
       {
         title: 'latte lab',
@@ -403,13 +352,90 @@ export const sections: Section[] = [
         image: '/photos/weekends.webp',
         alt: 'metal bowls of strawberries, raspberries, blackberries, blueberries and melon',
       },
+      {
+        title: 'model un',
+        caption: 'co-secretary-general, cnymun 2025',
+        story: [
+          'at my first conference i froze the first time i had to speak. i still went home with best new delegate.',
+          'eleven conferences later i was helping run one, and opened it in front of a room full of delegates. this is where i learned to be confident.',
+        ],
+        image: '/photos/model-un.webp',
+        alt: 'nicole smiling behind a podium on a stage',
+        link: { label: 'see cnymun', url: 'https://cnymun.org' },
+      },
+      {
+        title: 'sciexcite',
+        caption: 'co-ceo, science for kids',
+        story: [
+          'a student-run nonprofit that brings hands-on science to kids who might not get it otherwise.',
+          'it had stopped during covid. we brought it back, with 15 volunteers and more than 150 kids a year.',
+        ],
+        image: '/photos/slime.webp',
+        alt: 'nicole smiling and holding up both hands at a table covered in slime and mixing bowls',
+        focus: '50% 40%',
+        more: [
+          {
+            caption: 'our name in magnets',
+            image: '/photos/sciexcite.webp',
+            alt: 'a board of colorful magnet letters that spell sciexcite',
+          },
+        ],
+      },
     ],
   },
   {
     id: 'extras',
     title: 'extras',
-    intro: 'you pulled this far, so here is the fun stuff.',
+    intro:
+      "you pulled this far, so here's the fun stuff: some of my favorite memories, and the people in them. there's always a little bit of nicole to it.",
     photos: [
+      {
+        title: 'me',
+        caption: 'by the charles, october 2026',
+        story: [
+          "i'm nicole. i study cs & ai at mit.",
+          'i like coding, mahjong, matcha, and getting the little details right!',
+          "when i'm not at my laptop i'm probably painting, trying a new food, or looking at the brushstrokes in a museum.",
+        ],
+        image: '/photos/me.webp',
+        alt: 'nicole in a brown puffer jacket by the charles river in fall',
+        stickers: [{ name: 'silly-goose', x: 90, y: 14, width: 24, turn: 9 }],
+        more: [
+          {
+            title: 'stories',
+            caption: "i love listening to other people's",
+            story: [
+              "i love hearing people's stories. everyone has a good one if you ask.",
+              'if you want to share yours, my email is at the top of the page.',
+            ],
+            image: '/drawings/stories.svg',
+            alt: 'a drawing of two speech bubbles',
+          },
+        ],
+      },
+      {
+        title: 'family',
+        caption: 'the most important people',
+        story: ['family is really important to me. this is christmas eve, 2026.'],
+        image: '/photos/family.webp',
+        alt: 'nicole and two family members with their arms around each other',
+        more: [
+          {
+            title: 'two statues of liberty',
+            caption: 'liberty island, 2012',
+            story: ['me and my sister, doing our best impressions of the statue.'],
+            image: '/photos/liberty.webp',
+            alt: 'two little girls on a stone wall, each holding one arm up like the statue of liberty',
+          },
+          {
+            title: 'sushi, the early years',
+            caption: 'me and my sister, very focused',
+            story: ['i still feel this way about sushi.'],
+            image: '/photos/sushi-sisters.webp',
+            alt: 'two little girls eating sushi with chopsticks',
+          },
+        ],
+      },
       {
         title: 'art',
         caption: 'painting, drawing, and staring at both',
@@ -469,10 +495,6 @@ export const sections: Section[] = [
         image: '/photos/sushi.webp',
         alt: 'a wooden board covered in sushi',
         focus: '50% 55%',
-        stickers: [
-          { name: 'ramen-cats', x: 90, y: 80, width: 27, turn: 6 },
-          { name: 'banana', x: 9, y: 14, width: 21, turn: -14 },
-        ],
         more: [
           {
             title: 'zapiekanka',
@@ -522,6 +544,15 @@ export const sections: Section[] = [
         stickers: [{ name: 'have-a-nice-day', x: 68, y: 91, width: 48, turn: -4 }],
         more: [
           {
+            title: 'pink soup fest',
+            caption: 'a whole festival for cold beet soup',
+            story: [
+              'šaltibarščiai is a bright pink cold beet soup. vilnius throws it a festival every year, and yes, you dress for it.',
+            ],
+            image: '/photos/pink-soup.webp',
+            alt: 'nicole and friends posing with two people dressed as kefir bottles',
+          },
+          {
             title: 'gediminas tower',
             caption: 'vilnius, lithuania',
             story: ['the tower on the hill in the middle of vilnius.'],
@@ -538,15 +569,6 @@ export const sections: Section[] = [
         ],
       },
       {
-        title: 'pink soup fest',
-        caption: 'a whole festival for cold beet soup',
-        story: [
-          'šaltibarščiai is a bright pink cold beet soup. vilnius throws it a festival every year, and yes, you dress for it.',
-        ],
-        image: '/photos/pink-soup.webp',
-        alt: 'nicole and friends posing with two people dressed as kefir bottles',
-      },
-      {
         title: 'florence, paris, london',
         slug: 'cities',
         caption: 'the rest of the summer',
@@ -554,7 +576,6 @@ export const sections: Section[] = [
         image: '/photos/italy.webp',
         alt: 'nicole walking across an old stone courtyard',
         focus: '50% 88%',
-        stickers: [{ name: 'firenze', x: 14, y: 18, width: 34, turn: -8 }],
         more: [
           {
             title: 'paris',
@@ -573,39 +594,43 @@ export const sections: Section[] = [
         ],
       },
       {
-        title: 'pickleball',
-        caption: 'photos coming soon',
-        story: ["i love to play, but i don't have any photos of it yet. so here is a drawing."],
-        image: '/drawings/pickleball.svg',
-        alt: 'a drawing of a red pickleball paddle and a yellow ball',
-        small: true,
-      },
-      {
-        title: 'puzzles',
-        caption: 'sudoku, wordle, poker',
-        story: ['if it has rules and a pencil, i will probably like it.'],
-        image: '/drawings/puzzles.svg',
-        alt: 'a drawing of a solved wordle that says smile, above a sudoku',
-        small: true,
-      },
-      {
-        title: 'matcha',
-        caption: 'a favorite thing',
-        story: ['it goes well with coding, and with mahjong.'],
+        title: 'little things',
+        caption: 'matcha, puzzles, books, pickleball',
+        story: ['matcha goes well with coding, and with mahjong.'],
         image: '/drawings/matcha.svg',
         alt: 'a drawing of a bowl of matcha and a whisk',
-        small: true,
-        stickers: [{ name: 'matcha-social-club', x: 85, y: 20, width: 32, turn: 9 }],
-      },
-      {
-        title: 'spain',
-        caption: 'up next, hopefully',
-        story: [
-          "i took spanish for six or seven years and was never that good at it. i'd still love to go and try.",
+        more: [
+          {
+            title: 'puzzles',
+            caption: 'sudoku, wordle, poker',
+            story: ['if it has rules and a pencil, i will probably like it.'],
+            image: '/drawings/puzzles.svg',
+            alt: 'a drawing of a solved wordle that says smile, above a sudoku',
+          },
+          {
+            title: 'normal people',
+            caption: 'the book i want to read again',
+            story: ['by sally rooney. next on my list, for the second time.'],
+            image: '/drawings/reading.svg',
+            alt: 'a drawing of a blue book and a mug',
+          },
+          {
+            title: 'pickleball',
+            caption: 'photos coming soon',
+            story: ["i love to play, but i don't have any photos of it yet. so here is a drawing."],
+            image: '/drawings/pickleball.svg',
+            alt: 'a drawing of a red pickleball paddle and a yellow ball',
+          },
+          {
+            title: 'spain',
+            caption: 'up next, hopefully',
+            story: [
+              "i took spanish for six or seven years and was never that good at it. i'd still love to go and try.",
+            ],
+            image: '/drawings/spain.svg',
+            alt: 'a drawing of a postcard',
+          },
         ],
-        image: '/drawings/spain.svg',
-        alt: 'a drawing of a postcard',
-        small: true,
       },
     ],
   },

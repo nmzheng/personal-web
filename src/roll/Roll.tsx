@@ -1,12 +1,25 @@
-import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { allPhotos, sections, site, type Photo, type Place } from '../content'
 import { prefersReducedMotion } from '../motion'
 import { PhotoImage } from './PhotoImage'
 import { Stickers } from './Stickers'
 
-/** Small, uneven turns so the photos look laid out by hand. */
-const TURNS = [-1.6, 1.2, -0.7, 1.9, -1.1, 0.6]
 const CLICK_SLOP = 6
+/**
+ * How the photos under each pile landed: how far across and down (in % of the
+ * photo) and how far turned. The top photos are all straight, so this is the
+ * only mess on the roll. Each pile uses the next one.
+ */
+const SCATTER = [
+  [[3, -4, 4], [-3, -2, -3]],
+  [[-3, -3, -5], [3, -1, 2]],
+  [[4, -1, 2], [-2, -4, -3]],
+  [[-4, 0, -3], [2, -4, 5]],
+  [[1, -5, -2], [-4, 1, 4]],
+]
+const piles = allPhotos.filter((photo) => photo.more)
+const scatter = (photo: Photo) => piles.indexOf(photo) % SCATTER.length
+
 /** How far the roll moves for each turn of the mouse wheel. */
 const WHEEL = 1.6
 
@@ -145,10 +158,23 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
                       type="button"
                       className={photo.more ? 'photo pile' : 'photo'}
                       data-photo={i}
-                      style={{ rotate: `${TURNS[i % TURNS.length]}deg` }}
                       onClick={() => onPhoto(i)}
                     >
                       <PhotoImage photo={photo} seed={i} />
+                      {photo.more?.slice(0, 2).map((page, n) => {
+                        const [x, y, turn] = SCATTER[scatter(photo)][n]
+                        return (
+                          <img
+                            key={page.image}
+                            className="under"
+                            style={{ '--x': `${x}%`, '--y': `${y}%`, '--turn': `${turn}deg`, zIndex: -1 - n } as CSSProperties}
+                            src={page.image}
+                            alt=""
+                            draggable={false}
+                            loading="lazy"
+                          />
+                        )
+                      })}
                       <span className="title">
                         {photo.title}
                         {photo.more && <small>{photo.more.length + 1} photos</small>}
