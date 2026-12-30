@@ -1,52 +1,56 @@
-# personal-web
+# nicole's camera roll
 
-nicole's website. a canon elph 360 floats on still water; click it and it flips around, and you go in through its screen to a camera roll that you pull sideways. built with vite, react, typescript and react-three-fiber.
+my personal website, at **[nicolemzheng.com](https://nicolemzheng.com)**.
 
-## run it
+[![a silver canon camera floating on water, next to the words "hey, i'm nicole"](public/preview.jpg)](https://nicolemzheng.com)
+
+it opens on a 3d version of my camera, a canon ixy 650, floating on still water. you can spin it around, or click it to go in through its screen. inside is a camera roll of my projects, experiences, clubs and a few other things.
+
+## things to try
+
+- drag the camera around and watch the strap swing
+- click any photo in the roll to read the story behind it
+- pick up a sticker and throw it
+- press "take a pic" to take a photo of yourself on the camera's screen. it stays on your device
+
+## how it works
+
+- **the camera** isn't a downloaded 3d model. it's built in code out of simple shapes, measured from photos of the real one. the small printed details, like the buttons and the lens text, are drawn in code too.
+- **the strap** is a small physics simulation, so it swings when you turn the camera and bumps into the body instead of going through it.
+- **the water** is a shader. clicking the camera sends out a ripple.
+- **the stickers** hang from wherever you grab them, and slide and bounce off the edges when you throw them.
+- **your photo** gets an old digital camera look, with a soft glow, some grain and an orange date in the corner.
+- **if 3d doesn't work** in your browser, you get a picture of the camera instead, and the rest of the site works the same. it also cuts down on movement if your device is set to reduce motion.
+
+## built with
+
+react, typescript, three.js (through react-three-fiber) and vite. it's hosted on vercel.
+
+## run it yourself
+
+you'll need [node](https://nodejs.org).
 
 ```sh
 npm install
 npm run dev
 ```
 
-## change what it says
-
-all the text is in `src/content.ts`.
-
-to add a photo, put it in `public/photos/` and set `image: '/photos/name.jpg'` on that entry. use jpg or webp (browsers can't all show heic), and remove location data first. `big` makes it taller, `tall` is for upright photos, and `focus` picks which part shows when it's cropped. `small` makes it tiny. `tech` lists what a project was built with. entries without a photo show drawn rings.
-
-to put several photos in one pile, list the others under `more`. each needs an `image`, `alt` and `caption`, and can have its own `title` and `story`.
-
-`link` is where a project's link goes, and `code` adds a "see the code" link next to it. only use `code` if the repo is public.
-
-the drawing for teaching is in `public/drawings/`.
-
-original photos go in `images/`, which git ignores, so they never go online.
-
-the photo on the camera's screen is `portrait`, near the top of the file.
-
-`links` are the resume, github, linkedin and email at the top of every screen. put the resume pdf in `public/` and use `/resume.pdf`. visitors don't see a link until it's filled in.
-
-every story has its own link, like `#projects/octopi`, made from its title. renaming a story changes its link, unless you give it a `slug`.
-
-stickers are in `public/stickers/`. each photo lists which ones start on it and where.
-
-## link previews
-
-when the site's link is pasted somewhere, it shows `public/preview.jpg` and the intro from `src/content.ts`. the picture has the intro on it too, so retake it if the intro changes. vercel and netlify fill in the site's address by themselves. anywhere else, build with `SITE_URL=https://the-address`.
-
 ## where things are
 
-- `src/camera/`: the camera model, built in code from the photos in `references/`
-- `src/scene/`: the opening scene, the flip into the screen, and the water. if someone's computer has 3d turned off, they see `public/camera.webp` instead
-- `src/booth/`: "try the camera", where visitors take a photo of themselves on the camera's own display. it never leaves their device
-- `src/roll/`: the camera roll, the opened photo and the stickers
-- `src/index.css`: colours, type and layout
+| folder | what's in it |
+|---|---|
+| `src/camera/` | the 3d camera and its strap |
+| `src/scene/` | the opening scene, the water, and the zoom into the screen |
+| `src/roll/` | the camera roll, the stories and the stickers |
+| `src/booth/` | "take a pic" |
+| `src/content.ts` | all the writing on the site |
 
-## working on it together
+my notes on updating the site are in [NOTES.md](NOTES.md).
 
-`main` is the latest finished version. work on your own branch, open a pull request into `main`, and run `git pull --no-rebase origin main` before starting something new.
+## thank you
 
-## use a .glb model instead
+to [miranda zheng](https://github.com/mirmirmirr), who helped build the 3d camera and made the strap swing and fall with gravity!
 
-put the file in `public/models/` and set `MODEL_URL` in `src/config.ts`. it is centred and sized to fit, but its screen won't light up, and the zoom still aims at where the code-built camera's screen is.
+## say hi
+
+i'm nicole, a software engineer studying cs & ai at mit. you can find me on [linkedin](https://www.linkedin.com/in/nicolemzheng/) or email me at [nicolemzheng@gmail.com](mailto:nicolemzheng@gmail.com).
