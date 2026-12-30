@@ -33,11 +33,12 @@ const ROOM_ABOVE = 72
 const ROOM_BELOW = 150
 /** Where your name at the top of the opening screen ends, in pixels. */
 const NAME_END = 47
-/** The least space kept above and below the camera there, in pixels. */
-const GAP = 20
-/** How tall the camera and its strap are, and how far their middle is below the middle of the view. */
-const TALL = 2.18
-const LOW = 0.22
+/** The least space kept between the strap and the headline there, in pixels. */
+const GAP = 14
+/** From the middle of the camera, without its strap, down to the end of the strap. */
+const HANG = 1.4
+/** How far the middle of the camera is above the middle of the view. */
+const HIGH = 0.1
 const WATER_Y = -1.35
 
 /** Height of the view, one unit away from the lens. */
@@ -228,14 +229,14 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     const { home, close, end, look } = eye.current
     const aspect = state.size.width / state.size.height
     home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
-    // On upright screens, sit right in the middle between your name and the headline.
+    // On upright screens, center the camera between your name and the headline. The strap hangs below.
     let drop = 0
     if (aspect < 1) {
       const { height } = state.size
       const free = headline.current - NAME_END
-      home.z = Math.max(2.85 / (VIEW * aspect), (TALL * height) / (Math.max(free - 2 * GAP, height * 0.35) * VIEW))
+      home.z = Math.max(2.85 / (VIEW * aspect), (HANG * height) / (Math.max(free / 2 - GAP, height * 0.17) * VIEW))
       const middle = (NAME_END + free / 2) / height
-      drop = (0.5 - middle) * VIEW * home.z + LOW
+      drop = (0.5 - middle) * VIEW * home.z - HIGH
       home.y -= drop
     }
     const photo = MathUtils.smootherstep(glide.current, 0, 1)
