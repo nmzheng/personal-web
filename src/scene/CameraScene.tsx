@@ -39,12 +39,12 @@ const ROOM_ABOVE = 72
 const ROOM_BELOW = 150
 /** Where your name at the top of the opening screen ends, in pixels. */
 const NAME_END = 47
-/** The least space kept between the strap and the headline there, in pixels. */
+/** The least space kept above and below the camera there, in pixels. The strap doesn't count. */
 const GAP = 14
-/** From the middle of the camera, without its strap, down to the end of the strap. */
-const HANG = 1.4
-/** How far the middle of the camera is above the middle of the view. */
-const HIGH = 0.1
+/** Half the camera's height, without its strap. */
+const HALF = 0.8
+/** How far the middle of the camera is above the middle of the view, seen from `z` away. */
+const high = (z: number) => 0.032 + 0.0088 * z
 const WATER_Y = -1.35
 
 /** Height of the view, one unit away from the lens. */
@@ -315,27 +315,22 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     lug.current.set(...LUG).applyEuler(turnGroup.current.rotation).applyEuler(tiltGroup.current.rotation)
     lug.current.y += floating.current.position.y
 
-    // Start far enough back to fit the whole camera. For the roll, end with the display covering the window.
+    // Start in the middle between your name and the headline, far enough back to fit
+    // the camera. For the roll, end with the display covering the window.
     const { home, close, end, look } = eye.current
-    const aspect = state.size.width / state.size.height
-    home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
-    // On upright screens, center the camera between your name and the headline. The strap hangs below.
-    let drop = 0
-    if (aspect < 1) {
-      const { height } = state.size
-      const free = headline.current - NAME_END
-      home.z = Math.max(2.85 / (VIEW * aspect), (HANG * height) / (Math.max(free / 2 - GAP, height * 0.17) * VIEW))
-      const middle = (NAME_END + free / 2) / height
-      drop = (0.5 - middle) * VIEW * home.z - HIGH
-      home.y -= drop
-    }
+    const { height } = state.size
+    const aspect = state.size.width / height
+    const space = headline.current - NAME_END
+    const fit = (HALF * height) / (Math.max(space / 2 - GAP, height * 0.17) * VIEW)
+    home.set(0, 0.7, Math.max(5.2, 2.85 / (VIEW * aspect), fit))
+    const drop = (0.5 - (NAME_END + space / 2) / height) * VIEW * home.z - high(home.z)
+    home.y -= drop
     const photo = MathUtils.smootherstep(glide.current, 0, 1)
     end.copy(SCREEN_CENTER)
     let distance = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
     if (photo > 0) {
       // Show the whole back of the camera, or only its display on narrow screens.
       const wide = aspect > 1
-      const { height } = state.size
       const free = Math.max(height - ROOM_ABOVE - ROOM_BELOW, height * 0.4)
       const back = Math.max((1.62 * height) / (free * VIEW), (wide ? 2.8 : 1.98) / (VIEW * aspect))
       if (wide) end.x *= 1 - photo
