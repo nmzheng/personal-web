@@ -25,6 +25,8 @@ export type Page = {
   title?: string;
   caption: string;
   story?: string[];
+  /** What it was built with, if it has its own story. */
+  tech?: string[];
   image: string;
   alt: string;
 };
@@ -116,10 +118,11 @@ export const sections: Section[] = [
         title: "octopi",
         caption: "every mit assignment in one place",
         story: [
-          "MIT classes post their assignments on so many different platforms that it's hard to keep track. Octopi pulls them all into one list, so you can see what's due and what still needs to get done.",
-          "I'm part of a three-person team working on the frontend. I've built features that make managing assignments easier, including bulk completion updates, deadline extensions, assignment editing, and customizable color themes.",
+          "MIT courses post assignments across numerous platforms, which gets messy and hard to manage. Octopi is a web application that sources them from Canvas and CAT-SOOP and consolidates everything into a single React dashboard, so students can see what's upcoming, overdue, or completed without checking each site.",
+          "Every platform formats its coursework differently, so TypeScript parsers turn it all into the same kind of assignment, and a Cloudflare Workers backend loads each student's classes when they sign in with MIT. From there, they can switch between list, table, and calendar views, or edit an assignment without changing the original.",
+          "My team and I are still building it, and we're continuously adding new features to make managing coursework even easier!",
         ],
-        tech: ["react", "javascript", "cloudflare workers"],
+        tech: ["react", "typescript", "javascript", "cloudflare workers"],
         image: "/photos/octopi-logo.webp",
         alt: "the octopi logo, a smiling purple octopus sitting on a pi sign",
         link: { label: "try it out!", url: "https://octopi.mit.edu" },
@@ -146,19 +149,19 @@ export const sections: Section[] = [
         title: "commonwatt",
         caption: "saving power on hot days",
         story: [
-          "On hot days, everyone turns on their AC and the power grid struggles to keep up. Commonwatt picks which buildings to ask to use less, pays them if they say yes, and avoids asking the same neighborhoods every time.",
-          "I built the AI agents. One drafts a plan, and a second one checks it and sends it back if something's off. The agents have access to 11 tools and cite their sources, while a human reviews and approves every plan before it's sent out.",
-          "I also built the interactive map of 2,289 Boston buildings. I built this as part of a three-person team at a hackathon in October 2026.",
+          "Commonwatt is a demand-response system that selects buildings for load reduction during peak electricity demand, offers incentives for participation, and distributes requests across neighborhoods to avoid repeatedly burdening the same communities.",
+          "I implemented the planner-critic agent loop on AWS Bedrock. The planner generates building-level demand-reduction plans, and the critic evaluates them against hard constraints, including limits on the share of load assigned to environmental justice neighborhoods. Plans that fail validation are returned for revision, with human approval required before requests are sent.",
+          "I also built the MCP server, exposing 11 tools for operations like building ranking and savings estimation, and the MapLibre visualization of 2,289 Boston buildings. Built with a three-person team at a hackathon in October 2026.",
         ],
         image: "/photos/commonwatt.webp",
         alt: "the commonwatt website, which says keep the grid up without leaning on the same neighborhoods twice",
         tech: [
-          "python",
-          "react",
           "aws bedrock",
           "mcp",
-          "typescript",
+          "python",
           "fastapi",
+          "react",
+          "typescript",
           "maplibre",
         ],
         link: { label: "see commonwatt", url: "https://commonwatt.vercel.app" },
@@ -175,13 +178,13 @@ export const sections: Section[] = [
         title: "baton",
         caption: "for when hospital shifts change",
         story: [
-          "When a hospital shift ends, doctors and nurses need to pass on everything they know about each patient. Baton helps with that handoff by drafting a summary and flagging anything that's missing or inconsistent.",
-          "I built the pipeline that reads clinical notes with an LLM and turns them into structured data. It checks the output with rules, links every fact back to its source, and is tested on adversarial cases.",
-          "I also built the patient page in React. We made this as a four-person team at HackMIT in September 2026.",
+          "Baton supports clinical shift handoffs by generating patient summaries and flagging missing or inconsistent information.",
+          "I built the clinical data extraction pipeline using the OpenAI API to transform free-text clinical notes into structured data. The pipeline validates model outputs against a fixed set of rules, links extracted facts back to their source notes for traceability, and is tested against adversarial cases.",
+          "I also helped build the patient page in React and drew this quick logo! Built with a four-person team at HackMIT in September 2026.",
         ],
         image: "/photos/baton.webp",
         alt: "the baton logo, a drawing of one hand passing a blue baton to another",
-        tech: ["python", "react", "openai api", "fastapi", "mongodb"],
+        tech: ["openai api", "fhir", "python", "fastapi", "react", "mongodb"],
         link: { label: "try the demo", url: "https://batoncom.vercel.app" },
         code: "https://github.com/batonmit/baton",
         more: [
@@ -196,9 +199,9 @@ export const sections: Section[] = [
         title: "f1 telemetry",
         caption: "predicting the next two seconds of a race",
         story: [
-          "We built a neural network that uses a driver's previous 10 seconds of telemetry to predict their speed over the next 2 seconds.",
-          "We wanted to see whether information about the car ahead improved predictions, so we compared models with and without it across Monza, Monaco, Silverstone, and Bahrain. On the 2025 Bahrain race, our predictions were off by about 4 km/h on average, compared to 29 km/h for assuming the speed stays the same. Adding the car ahead didn't improve them there.",
-          "I wrote the code to filter out laps that weren't suitable for training and built track visualizations like this one. This was a four-person team.",
+          "We trained an LSTM neural network in PyTorch to forecast a driver's speed over the next two seconds using the preceding ten seconds of telemetry.",
+          "We evaluated models with and without telemetry from the car ahead across Monza, Monaco, Silverstone, and Bahrain. On the 2025 Bahrain race, our model's average prediction error was approximately 4 km/h, compared to 29 km/h for a persistence baseline that assumes speed remains constant. Incorporating the leading car's telemetry did not improve predictions on that race.",
+          "I implemented the race-data auditing and filtering pipeline, excluding laps affected by pit stops, rain, and yellow flags, and built track visualizations. Developed with a four-person team.",
         ],
         image: "/photos/f1-telemetry.webp",
         alt: "a map of the bahrain track, colored by the car's speed",
@@ -214,10 +217,10 @@ export const sections: Section[] = [
         slug: "credit",
         caption: "robust optimization, fall 2026",
         story: [
-          "A bank wants to raise some people's credit limits, but it doesn't know for sure who's going to pay it back.",
-          "We predicted default risk for 30,000 real cardholders, then built an optimization model that holds up even when some of those predictions are wrong.",
-          "In our worst-case test, the standard version went 40% over the bank's loss limit and ours stayed under it, for about 6% less expected profit. It only had to change 12 of 4,500 decisions.",
-          "This was our final project for 15.C57 at MIT, built by a three-person team in December 2026.",
+          "Credit-line allocation under uncertain default risk: maximize expected returns while keeping potential losses within a bank's risk limit.",
+          "Using data from 30,000 cardholders, we trained a logistic regression model to predict default probabilities and refit it 200 times to estimate prediction uncertainty. We incorporated this uncertainty into a robust linear program that maximizes expected profit subject to a worst-case loss constraint.",
+          "In our worst-case evaluation, the nominal allocation exceeded the bank's loss limit by 40%, while the robust allocation stayed within it at approximately 6% lower expected profit. It required changing only 12 of 4,500 allocation decisions.",
+          "Three-person final project for MIT's 15.C57 (Optimization Methods), December 2026.",
         ],
         tech: ["python", "julia", "gurobi"],
         image: "/photos/credit-problem.webp",
@@ -234,9 +237,9 @@ export const sections: Section[] = [
         title: "from the source",
         caption: "bounties for secret restaurant recipes",
         story: [
-          "From the Source lets you post a bounty for a restaurant dish you love, and other people earn points for figuring out the recipe.",
-          "I built the Google login and session management, user profiles, and recipe submission page.",
-          'I made it with a friend for web.lab, MIT\'s web development class, in January 2026. It plays "From the Start" by Laufey when you open it, because of the name.',
+          "From the Source is a recipe-discovery platform where users post bounties for restaurant dishes and earn points for recreating them.",
+          "I implemented Google OAuth authentication, session management, user profiles, and recipe submission, working across the React frontend and Express/MongoDB backend.",
+          'Built with a friend for web.lab, MIT\'s web development class, in January 2026. It plays "From the Start" by Laufey when you open it, because of the name!',
         ],
         image: "/photos/from-the-source.webp",
         alt: "the from the source website, with cards for recipes people are hunting for",
@@ -249,30 +252,37 @@ export const sections: Section[] = [
       },
       {
         title: "circuit work",
-        caption: "made a model hearing aid & self driving car!",
+        caption: "logic gates, race car & hearing aid",
         story: [
-          "I have hearing loss, so a friend and I built our own hearing aid.",
-          "It works as an audio amplifier: sound enters through a microphone, gets amplified by the circuit, and plays through the speaker in the front.",
+          "I was selected for a Micron-funded grant that covered the full cost of Syracuse University's Electrical Engineering & Semiconductor Devices program in summer 2024.",
+          "During the program, I built inverter, AND, OR, and XOR gates using discrete transistors, then wired 21-transistor full adders and an 8-bit adder/subtractor, getting four of the eight bit stages working. I also built a traffic-light sequencer using a 555 timer and 4017 counter, and assembled and debugged an FM radio receiver.",
         ],
-        image: "/photos/hearing-aid.webp",
-        alt: "a breadboard full of wires next to a small speaker and two laptops",
+        tech: ["digital logic", "circuit design"],
+        image: "/photos/circuits.webp",
+        alt: "a table covered in breadboards, transistors and colored wires",
+        focus: "50% 32%",
         stickers: [{ name: "eecs-alliance", x: 80, y: 90, width: 42, turn: -4 }],
         more: [
-          {
-            title: "breadboards",
-            caption: "syracuse university, 2024",
-            story: ["This is from a summer program I did in electrical engineering. We built circuits on breadboards like these."],
-            image: "/photos/circuits.webp",
-            alt: "a table covered in breadboards, chips and colored wires",
-          },
           {
             title: "race car",
             caption: "2nd place, mit racecar grand prix, 2025",
             story: [
-              "Our car drove itself around a cardboard track in an empty ice rink. We placed 2nd!",
+              "On a four-person team, I built and programmed an autonomous car to navigate a cardboard track using camera, LiDAR, and IMU inputs. I used Python and OpenCV to implement computer vision for track-line detection, obstacle avoidance, and marker recognition. Our team placed 2nd at the 2025 MIT Racecar Grand Prix.",
             ],
+            tech: ["python", "opencv", "lidar"],
             image: "/photos/race-car.webp",
             alt: "a small robot car on an indoor track with cardboard walls",
+          },
+          {
+            title: "hearing aid",
+            caption: "an op-amp amplifier with audio filters",
+            story: [
+              "With hearing loss, I wanted to better understand the circuitry behind hearing aids, so a friend and I built an analog hearing-aid circuit on a breadboard using an op-amp amplifier.",
+              "I characterized amplifier gain across different resistor configurations, tested its saturation limits, and added high- and low-pass filters to shape the output frequency response.",
+            ],
+            tech: ["analog circuits", "op-amps"],
+            image: "/photos/hearing-aid.webp",
+            alt: "a breadboard full of wires next to a small speaker and two laptops",
           },
         ],
       },

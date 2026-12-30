@@ -31,8 +31,8 @@ const pagesOf = (photo: Photo): Slide[] => {
       ...photo,
       ...page,
       focus: undefined,
-      // A photo with its own story isn't about the project itself.
-      tech: page === photo || !page.story ? photo.tech : undefined,
+      // A photo with its own story isn't about the project itself, so it only shows its own.
+      tech: page.story ? page.tech : photo.tech,
     },
   }))
 }
