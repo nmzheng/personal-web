@@ -69,6 +69,14 @@ export type Section = {
 };
 
 export const site = {
+  /** What Google and link previews show, and the name on the browser tab. */
+  search: {
+    name: "Nicole Zheng",
+    title: "Nicole Zheng | CS & AI @ MIT",
+    description:
+      "I'm Nicole Zheng, a software engineer studying CS & AI at MIT. Flip through my camera roll to see what I've built, where I've worked, and more about me.",
+    school: "Massachusetts Institute of Technology",
+  },
   title: "hey, i'm nicole",
   intro:
     "a software engineer studying cs & ai @ mit. welcome to my camera roll!",

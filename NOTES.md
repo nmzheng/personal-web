@@ -38,9 +38,9 @@ stickers are in `public/stickers/`. each photo lists which ones start on it and 
 
 the n in the browser tab is `public/favicon.svg`. it turns cream when the browser is in dark mode. `public/apple-touch-icon.png` is the one phones use on the home screen.
 
-## link previews
+## google and link previews
 
-when the site's link is pasted somewhere, it shows `public/preview.jpg` and the intro from `src/content.ts`. the picture has the intro on it too, so retake it if the intro changes. vercel fills in the site's address by itself. anywhere else, build with `SITE_URL=https://the-address`.
+`search` at the top of `src/content.ts` is what google shows, the name on the browser tab, and what people see when the site's link is pasted somewhere. the picture there is `public/preview.jpg`. it has the front page's intro on it, so retake it if the intro changes. vercel fills in the site's address by itself. anywhere else, build with `SITE_URL=https://the-address`.
 
 ## use a .glb model instead
 
