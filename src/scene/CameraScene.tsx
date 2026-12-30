@@ -25,6 +25,8 @@ const DRAG_SPEED = 0.008
 const MAX_TILT = Math.PI / 2
 /** Moving further than this (in pixels) is a drag, not a click. */
 const CLICK_SLOP = 6
+/** Spreading two fingers this many times further apart zooms into the screen. */
+const PINCH_OPEN = 1.25
 /** How the camera sits before anyone touches it: turned a little, to show the lens. */
 const REST_TURN = -0.35
 const FOV = 35
@@ -104,7 +106,10 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   const lug = useRef(new Vector3(...LUG))
   const eye = useRef({ home: new Vector3(), close: new Vector3(), end: new Vector3(), look: new Vector3() })
   // Where dragging has turned (left/right) and tipped (up/down) the camera.
-  const drag = useRef({ active: false, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
+  const drag = useRef({ active: false, id: 0, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
+  // The fingers on the scene, and how far apart they were when a pinch began.
+  const fingers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef(0)
   // 0 is facing you, 1 is inside the screen.
   const progress = useRef(arrived ? 1 : 0)
   const screen = useMemo(() => screenTexture(portrait), [portrait])
@@ -142,9 +147,29 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   }
 
   useEffect(() => {
+    const spread = () => {
+      const [a, b] = fingers.current.values()
+      return Math.hypot(a.x - b.x, a.y - b.y)
+    }
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      if (e.isPrimary) fingers.current.clear()
+      pinch.current = 0
+      if (busy || !(e.target instanceof HTMLCanvasElement)) return
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (fingers.current.size < 2) return
+      // A second finger means zooming, so stop turning the camera.
+      drag.current.active = false
+      if (fingers.current.size === 2) pinch.current = Math.max(spread(), 40)
+    }
     const onMove = (e: PointerEvent) => {
+      if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pinch.current && spread() > pinch.current * PINCH_OPEN) {
+        pinch.current = 0
+        onOpen()
+      }
       const d = drag.current
-      if (!d.active) return
+      if (!d.active || e.pointerId !== d.id) return
       d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y)
       if (d.moved > CLICK_SLOP) {
         d.turn += (e.clientX - d.x) * DRAG_SPEED
@@ -154,27 +179,31 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
       d.y = e.clientY
     }
     const onUp = (e: PointerEvent) => {
+      if (fingers.current.delete(e.pointerId)) pinch.current = 0
       const d = drag.current
-      if (!d.active) return
+      if (!d.active || e.pointerId !== d.id) return
       d.active = false
       document.body.style.cursor = ''
       if (e.type === 'pointerup' && d.moved <= CLICK_SLOP) onOpen()
     }
+    window.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
     return () => {
+      window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
       document.body.style.cursor = ''
     }
-  }, [onOpen])
+  }, [onOpen, busy])
 
   const startDrag = (e: ThreeEvent<PointerEvent>) => {
     if (busy) return
     e.stopPropagation()
-    Object.assign(drag.current, { active: true, moved: 0, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY })
+    const { pointerId: id, clientX: x, clientY: y } = e.nativeEvent
+    Object.assign(drag.current, { active: true, id, moved: 0, x, y })
     document.body.style.cursor = 'grabbing'
   }
 
