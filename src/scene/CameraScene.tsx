@@ -21,10 +21,14 @@ const TWIRL_TIME = 1.4
 const TWIRL_ZOOM = 0.85
 /** Radians of turn per pixel dragged. */
 const DRAG_SPEED = 0.008
-/** Furthest the camera can be tipped forward or back: straight down at its top or bottom. */
-const MAX_TILT = Math.PI / 2
-/** Moving further than this (in pixels) is a drag, not a click. */
+const TOUCH_SPEED = 0.011
+/** Moving further than this (in pixels) is a drag, not a click. Fingers wobble more than a mouse. */
 const CLICK_SLOP = 6
+const TOUCH_SLOP = 12
+/** Fastest the camera keeps spinning after a flick, in radians per second. */
+const MAX_COAST = 9
+/** Two fingers landing within this many milliseconds are a pinch. Later ones are just resting there. */
+const PINCH_TIME = 400
 /** Spreading two fingers this many times further apart zooms into the screen. */
 const PINCH_OPEN = 1.25
 /** How the camera sits before anyone touches it: turned a little, to show the lens. */
@@ -106,7 +110,25 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   const lug = useRef(new Vector3(...LUG))
   const eye = useRef({ home: new Vector3(), close: new Vector3(), end: new Vector3(), look: new Vector3() })
   // Where dragging has turned (left/right) and tipped (up/down) the camera.
-  const drag = useRef({ active: false, id: 0, moved: 0, x: 0, y: 0, turn: REST_TURN, tilt: 0 })
+  const drag = useRef({
+    turn: REST_TURN,
+    tilt: 0,
+    active: false,
+    touch: false,
+    // Whether the press that is starting is on the camera itself, and whether letting go would open it.
+    hit: false,
+    tap: false,
+    // Where and when it started, and when it last moved.
+    x: 0,
+    y: 0,
+    began: 0,
+    last: 0,
+    // Upside down, left and right are swapped.
+    side: 1,
+    // How fast it is turning and tipping, to keep going after a flick.
+    turning: 0,
+    tipping: 0,
+  })
   // The fingers on the scene, and how far apart they were when a pinch began.
   const fingers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef(0)
@@ -152,39 +174,68 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
       return Math.hypot(a.x - b.x, a.y - b.y)
     }
     const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch') return
-      if (e.isPrimary) fingers.current.clear()
-      pinch.current = 0
-      if (busy || !(e.target instanceof HTMLCanvasElement)) return
+      const d = drag.current
+      const { hit } = d
+      const touch = e.pointerType === 'touch'
+      d.hit = false
+      if (e.isPrimary) {
+        fingers.current.clear()
+        pinch.current = 0
+      }
+      // A finger can start anywhere on the scene: from the side, the camera is too thin to aim for.
+      if (busy || !(e.target instanceof HTMLCanvasElement) || !(hit || touch)) return
       fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (fingers.current.size < 2) return
-      // A second finger means zooming, so stop turning the camera.
-      drag.current.active = false
-      if (fingers.current.size === 2) pinch.current = Math.max(spread(), 40)
+      if (fingers.current.size === 1) {
+        const side = Math.cos(d.tilt) < 0 ? -1 : 1
+        const now = e.timeStamp
+        Object.assign(d, { active: true, touch, tap: hit, x: e.clientX, y: e.clientY, began: now, last: now, side })
+        Object.assign(d, { turning: 0, tipping: 0 })
+      } else {
+        d.tap = false
+        const together = fingers.current.size === 2 && e.timeStamp - d.began < PINCH_TIME
+        pinch.current = together ? Math.max(spread(), 40) : 0
+      }
     }
     const onMove = (e: PointerEvent) => {
-      if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (pinch.current && spread() > pinch.current * PINCH_OPEN) {
-        pinch.current = 0
-        onOpen()
-      }
       const d = drag.current
-      if (!d.active || e.pointerId !== d.id) return
-      d.moved += Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y)
-      if (d.moved > CLICK_SLOP) {
-        d.turn += (e.clientX - d.x) * DRAG_SPEED
-        d.tilt = MathUtils.clamp(d.tilt + (e.clientY - d.y) * DRAG_SPEED, -MAX_TILT, MAX_TILT)
+      if (e.pointerType === 'mouse') d.touch = false
+      const finger = fingers.current.get(e.pointerId)
+      if (!finger || !d.active) return
+      const dx = (e.clientX - finger.x) / fingers.current.size
+      const dy = (e.clientY - finger.y) / fingers.current.size
+      finger.x = e.clientX
+      finger.y = e.clientY
+      if (pinch.current) {
+        if (spread() < pinch.current * PINCH_OPEN) return
+        pinch.current = 0
+        fingers.current.clear()
+        d.active = false
+        onOpen()
+        return
       }
-      d.x = e.clientX
-      d.y = e.clientY
+      if (d.tap && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (d.touch ? TOUCH_SLOP : CLICK_SLOP)) return
+      d.tap = false
+      const turn = dx * d.side * (d.touch ? TOUCH_SPEED : DRAG_SPEED)
+      const tip = dy * (d.touch ? TOUCH_SPEED : DRAG_SPEED)
+      d.turn += turn
+      d.tilt += tip
+      const seconds = Math.max(e.timeStamp - d.last, 8) / 1000
+      d.last = e.timeStamp
+      if (!d.touch) return
+      d.turning = MathUtils.clamp(MathUtils.lerp(d.turning, turn / seconds, 0.4), -MAX_COAST, MAX_COAST)
+      d.tipping = MathUtils.clamp(MathUtils.lerp(d.tipping, tip / seconds, 0.4), -MAX_COAST, MAX_COAST)
     }
     const onUp = (e: PointerEvent) => {
-      if (fingers.current.delete(e.pointerId)) pinch.current = 0
       const d = drag.current
-      if (!d.active || e.pointerId !== d.id) return
+      if (!fingers.current.delete(e.pointerId)) return
+      pinch.current = 0
+      // Any finger still down carries on turning it.
+      if (fingers.current.size || !d.active) return
       d.active = false
       document.body.style.cursor = ''
-      if (e.type === 'pointerup' && d.moved <= CLICK_SLOP) onOpen()
+      // Holding still before letting go leaves it there.
+      if (e.type !== 'pointerup' || e.timeStamp - d.last > 80) d.turning = d.tipping = 0
+      if (e.type === 'pointerup' && d.tap) onOpen()
     }
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
@@ -202,8 +253,7 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   const startDrag = (e: ThreeEvent<PointerEvent>) => {
     if (busy) return
     e.stopPropagation()
-    const { pointerId: id, clientX: x, clientY: y } = e.nativeEvent
-    Object.assign(drag.current, { active: true, id, moved: 0, x, y })
+    drag.current.hit = true
     document.body.style.cursor = 'grabbing'
   }
 
@@ -231,16 +281,27 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     if (open && !arrived && p === 1 && glide.current === 0) onArrive()
     if (trying) paint(viewfinder, drawScreen)
 
+    // Keep spinning for a moment after a flick.
+    if (busy || still) d.turning = d.tipping = 0
+    if (!d.active) {
+      d.turn += d.turning * delta
+      d.tilt += d.tipping * delta
+      d.turning = MathUtils.damp(d.turning, 0, 3.5, delta)
+      d.tipping = MathUtils.damp(d.tipping, 0, 5, delta)
+    }
+
     const flip = MathUtils.smootherstep(p, 0, 0.7)
     const zoom = MathUtils.smootherstep(p, 0.35, 1)
 
     // Turn to the back from wherever it was left, going the short way round.
     const backTurn = Math.PI + Math.round((d.turn - Math.PI) / (2 * Math.PI)) * 2 * Math.PI
-    const follow = still || d.active ? 0 : 1
+    const upright = Math.round(d.tilt / (2 * Math.PI)) * 2 * Math.PI
+    // It leans towards the mouse, but a finger that has let go isn't anywhere.
+    const follow = still || d.active || d.touch ? 0 : 1
     const turn = MathUtils.lerp(d.turn + state.pointer.x * 0.35 * follow, backTurn, flip)
-    const tilt = MathUtils.lerp(d.tilt - state.pointer.y * 0.2 * follow, 0, flip)
+    const tilt = MathUtils.lerp(d.tilt - state.pointer.y * 0.2 * follow, upright, flip)
     // Ease while it is being played with; follow the flip exactly once it starts.
-    const ease = (from: number, to: number) => (p > 0.3 || still ? to : MathUtils.damp(from, to, 6 + p * 80, delta))
+    const ease = (from: number, to: number) => (p > 0.3 || still ? to : MathUtils.damp(from, to, (d.touch ? 24 : 6) + p * 80, delta))
     // The twirl: once round, with a hop, tipping one way going up and the other coming down.
     const spin = t < 1 ? MathUtils.smootherstep(t, 0, 1) * 2 * Math.PI : 0
     const hop = Math.sin(t * Math.PI) ** 2

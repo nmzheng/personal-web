@@ -74,6 +74,9 @@ button {
   position: fixed !important;
   inset: 0;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* A photo of the camera, for when 3D doesn't work. */
