@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { allPhotos, sections, site, type Photo, type Place } from '../content'
+import { useLineUp } from '../lineUp'
 import { prefersReducedMotion } from '../motion'
 import { newTab } from '../newTab'
 import { lastSpot, remember } from '../spot'
@@ -39,6 +40,7 @@ type Props = {
 
 export function Roll({ visible, target, onSection, onPhoto }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
+  const end = useLineUp<HTMLParagraphElement>(site.end)
   const drag = useRef({ active: false, moved: false, startX: 0, x: 0, speed: 0, glide: 0 })
   const wasVisible = useRef(false)
   // Where the page loaded. After a reload, that is wherever the roll was left.
@@ -217,7 +219,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
           </section>
         ))}
         <footer>
-          <p className="end">{site.end}</p>
+          <p className="end" ref={end}>{site.end}</p>
           <p className="reach-out">
             <span>{site.reachOut}</span>
             {['email', 'linkedin'].map((label) => {

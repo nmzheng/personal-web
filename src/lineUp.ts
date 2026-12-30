@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+
 /** Where the drawn letters start and end, as multiples of the font size. */
 export function ink(text: string, style: CSSStyleDeclaration) {
   const ctx = document.createElement('canvas').getContext('2d')!
@@ -18,4 +20,21 @@ export function lineUp(title: HTMLElement, under: HTMLElement) {
   const above = ink(title.textContent, titleStyle).start
   const below = ink(under.textContent, underStyle).start * parseFloat(underStyle.fontSize)
   title.style.marginLeft = `calc(${below}px - ${above}em)`
+}
+
+/** Keeps a title lined up with whatever comes right after it. */
+export function useLineUp<T extends HTMLElement>(text: string) {
+  const title = useRef<T>(null)
+
+  useLayoutEffect(() => {
+    const fit = () => {
+      const under = title.current?.nextElementSibling
+      if (under) lineUp(title.current!, under as HTMLElement)
+    }
+    fit()
+    // Measure again once the real font has loaded.
+    document.fonts.ready.then(fit)
+  }, [text])
+
+  return title
 }

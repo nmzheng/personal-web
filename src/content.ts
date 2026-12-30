@@ -83,7 +83,7 @@ export const site = {
     "some of my favorite memories so far. click any photo to learn more & drag the stickers around to your liking!",
   /** Said at the very end of the roll, with your email and linkedin after it. */
   end: "more memories in the making...",
-  reachOut: "reach out if you like what you see!",
+  reachOut: "let's work together!",
   /** The photo of you on the camera's screen, e.g. '/photos/nicole.jpg'. Wide photos fit best. */
   portrait: "/photos/nicole.jpg" as string | null,
   /**
@@ -102,7 +102,7 @@ export const sections: Section[] = [
   {
     id: "projects",
     title: "projects",
-    intro: "things i've built & worked on",
+    intro: "things i've built",
     photos: [
       {
         title: "octopi",
@@ -169,7 +169,7 @@ export const sections: Section[] = [
         story: [
           "when a hospital shift ends, someone has to pass on everything they know about each patient. baton writes a first draft of that and points out anything that's missing or doesn't match up.",
           "i built the pipeline that reads clinical notes with an llm and turns them into structured data. it checks the output with rules, links every fact back to its source, and is tested on cases written to break it.",
-          "i also built the patient page in react and helped with the logo. we made this in a team of four at hackmit in september 2026.",
+          "i also built the patient page in react. we made this in a team of four at hackmit in september 2026.",
         ],
         image: "/photos/baton.webp",
         alt: "the baton logo, a drawing of one hand passing a blue baton to another",
@@ -186,7 +186,7 @@ export const sections: Section[] = [
       },
       {
         title: "f1 telemetry",
-        caption: "guessing the next two seconds of a race",
+        caption: "predicting the next two seconds of a race",
         story: [
           "a neural network that uses the last 10 seconds of a driver's data to predict the next 2.",
           "we wanted to know if it helps to include the car in front, and tested it on monza, monaco, silverstone and bahrain.",
@@ -194,6 +194,7 @@ export const sections: Section[] = [
         ],
         image: "/photos/f1-telemetry.webp",
         alt: "a map of the bahrain track, colored by the car's speed",
+        stickers: [{ name: "banana", x: 89, y: 82, width: 24, turn: 8 }],
         tech: ["python", "pytorch", "streamlit"],
         link: {
           label: "see the code",
@@ -242,11 +243,12 @@ export const sections: Section[] = [
         title: "circuits",
         caption: "a hearing aid & a race car",
         story: [
-          "i have hearing loss, so a friend and i decided to try making our own hearing aid.",
+          "i have hearing loss, so a friend and i built our own hearing aid.",
           "it works as an amplifier, so sound goes in and comes out louder through the speaker in the front.",
         ],
         image: "/photos/hearing-aid.webp",
         alt: "a breadboard full of wires next to a small speaker and two laptops",
+        stickers: [{ name: "eecs-alliance", x: 80, y: 90, width: 42, turn: -4 }],
         more: [
           {
             title: "breadboards",
@@ -274,7 +276,8 @@ export const sections: Section[] = [
     intro: "where i've worked so far",
     photos: [
       {
-        title: "euromonitor",
+        title: "euromonitor international",
+        slug: "euromonitor",
         caption: "machine learning intern, vilnius, summer 2026",
         story: [
           "i worked on machine learning at euromonitor, a market research company in lithuania. i built 30+ models that sort products into categories, and they're now live on a client platform with over 40 million products.",
@@ -282,8 +285,10 @@ export const sections: Section[] = [
           "i also worked on the labels the models learn from. better prompts and more of the rare and tricky examples took accuracy from 65% to over 90%. i built a tool for reviewing labels too, which was used on 300+ batches.",
         ],
         tech: ["python", "transformers", "mlflow", "llms"],
+        link: { label: "see euromonitor", url: "https://www.euromonitor.com" },
         image: "/photos/euromonitor.webp",
         alt: "nicole in the euromonitor international office, wearing a work badge",
+        stickers: [{ name: "make-yourself-proud", x: 90, y: 86, width: 19, turn: 5 }],
         big: true,
         more: [
           {
@@ -306,23 +311,18 @@ export const sections: Section[] = [
         image: "/photos/mit-sloan.webp",
         alt: "the mit sloan school of management logo",
         tech: ["python", "llms", "data pipelines"],
-        link: { label: "see mit sloan", url: "https://mitsloan.mit.edu" },
       },
       {
         title: "mit political science",
         caption: "research assistant, winter 2025-26",
         story: [
-          "i looked at how 140 massachusetts towns were following a law that asks them to allow more housing near public transit. it affects 7,000+ homes.",
-          "i put together 600+ zoning records from plans, meeting minutes and public comments, and built the data pipeline that cleans and checks them.",
+          "i analyzed how 140 massachusetts towns were following a law that asks them to allow more housing near public transit. it affects 7,000+ homes.",
+          "i compiled 600+ zoning records from plans, meeting minutes and public comments, and built the data pipeline that cleans and checks them.",
           "then i built an interactive dashboard to compare the towns, and presented it.",
         ],
         image: "/photos/mit-political-science.webp",
         alt: "the mit political science logo",
         tech: ["python", "polars", "dashboards"],
-        link: {
-          label: "see mit political science",
-          url: "https://polisci.mit.edu",
-        },
       },
     ],
   },
@@ -355,6 +355,7 @@ export const sections: Section[] = [
         ],
         image: "/photos/mitit-exec.webp",
         alt: "eight students in front of a slide that says congrats to new exec",
+        stickers: [{ name: "great-dome", x: 9, y: 9, width: 26, turn: -6 }],
         link: { label: "see mitit", url: "https://mitit.org" },
         more: [
           {
@@ -387,7 +388,6 @@ export const sections: Section[] = [
         ],
         image: "/drawings/teaching.svg",
         alt: "a drawing of a chalkboard with a curved surface on it",
-        stickers: [{ name: "great-dome", x: 86, y: 84, width: 30, turn: 6 }],
       },
       {
         title: "latte lab",
@@ -397,6 +397,7 @@ export const sections: Section[] = [
         ],
         image: "/photos/latte-lab.webp",
         alt: "a hand holding a latte with a heart poured in the foam",
+        stickers: [{ name: "matcha-social-club", x: 13, y: 17, width: 25, turn: -8 }],
         focus: "50% 62%",
         link: { label: "see latte lab", url: "https://lattelab.mit.edu" },
         more: [
@@ -414,11 +415,12 @@ export const sections: Section[] = [
         caption: "weekends@mit team",
         story: [
           "mental health awareness is really important to me, and the wellbeing lab gives students a space to focus on themselves and their happiness.",
-          "weekends@mit hosts free events every friday night for students looking to spend time with friends and try something different. we've done bob ross painting, lego and game nights, bracelet making, and slime. pictured here is one of my favorites that i coordinated and ran: making bouquets out of fruit.",
+          "weekends@mit hosts free events every friday night for students looking to spend time with friends and try something different. we've done bob ross painting, lego and game nights, bracelet making, and slime. pictured here is one of my favorites that i ran: making fruit flower bouquets.",
           "i love getting to create these little moments and bring smiles to people's faces :)",
         ],
         image: "/photos/weekends.webp",
         alt: "metal bowls of strawberries, raspberries, blackberries, blueberries and melon",
+        stickers: [{ name: "happiness-project", x: 86, y: 86, width: 32, turn: -6 }],
       },
       {
         title: "model united nations",
@@ -438,16 +440,10 @@ export const sections: Section[] = [
         story: [
           "sciexcite is a student-led nonprofit that does hands-on science with kids, primarily in underserved areas.",
           "it stopped during covid, so i spent the summer before my junior year of high school bringing it back. as co-ceo, i managed a team of 15 volunteers, worked with over 20 community and school partners, and organized experiments for more than 150 kids each year.",
+          "this is from when we made oobleck!",
         ],
-        image: "/photos/sciexcite.webp",
-        alt: "a board of colorful magnet letters that spell sciexcite",
-        more: [
-          {
-            caption: "making oobleck",
-            image: "/photos/slime.webp",
-            alt: "nicole and a kid in an orange hard hat holding up their hands at a table covered in oobleck",
-          },
-        ],
+        image: "/photos/slime.webp",
+        alt: "nicole and a kid in an orange hard hat holding up their hands at a table covered in oobleck",
       },
     ],
   },
@@ -467,7 +463,10 @@ export const sections: Section[] = [
         ],
         image: "/photos/me.webp",
         alt: "nicole in a brown puffer jacket by the charles river in fall",
-        stickers: [{ name: "silly-goose", x: 90, y: 14, width: 24, turn: 9 }],
+        stickers: [
+          { name: "silly-goose", x: 90, y: 14, width: 24, turn: 9 },
+          { name: "beaver", x: 13, y: 83, width: 31, turn: -5 },
+        ],
         more: [
           {
             title: "boston",
@@ -546,6 +545,7 @@ export const sections: Section[] = [
         ],
         image: "/photos/looking-at-art.webp",
         alt: "nicole from behind, looking up at paintings in gold frames",
+        stickers: [{ name: "firenze", x: 87, y: 80, width: 25, turn: -7 }],
         focus: "50% 78%",
         more: [
           {
@@ -561,6 +561,7 @@ export const sections: Section[] = [
         story: ["sushi will forever be my favorite food, though."],
         image: "/photos/sushi.webp",
         alt: "a wooden board covered in sushi",
+        stickers: [{ name: "ramen-cats", x: 88, y: 80, width: 25, turn: 7 }],
         focus: "50% 55%",
         more: [
           {

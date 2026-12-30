@@ -78,9 +78,12 @@ export default function App() {
     setTarget(place)
   }
 
-  const goHome = (e: MouseEvent) => {
+  // Your name goes back to the camera, or on to the projects if already there.
+  const landing = !open && !trying
+  const clickName = (e: MouseEvent) => {
     if (opensElsewhere(e)) return
     e.preventDefault()
+    if (landing) return openCamera()
     setTrying(false)
     if (!open) return
     history.pushState(null, '', window.location.pathname)
@@ -119,7 +122,7 @@ export default function App() {
         />
       </Backup>
 
-      <div className="landing" data-visible={!open && !trying} inert={open || trying}>
+      <div className="landing" data-visible={landing} inert={!landing}>
         <Intro />
         <div className="actions">
           <button type="button" onClick={openCamera}>
@@ -136,7 +139,7 @@ export default function App() {
       <Roll visible={open && arrived} target={target ?? START} onSection={setCurrent} onPhoto={changePhoto} />
 
       <nav className="menu" aria-label="Main">
-        <a className="home" href="./" onClick={goHome}>
+        <a className="home" href={landing ? hashFor(START) : './'} onClick={clickName}>
           nicole zheng
         </a>
         {open && arrived && (
