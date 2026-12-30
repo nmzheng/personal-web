@@ -5,6 +5,8 @@
   --water: #8fb3c9;
   --edge: clamp(1.25rem, 3vw, 2.5rem);
   --menu: 4.5rem;
+  /* Kept free under the photos on the roll. */
+  --foot: 1.5rem;
   /* The font sits low on its line, so less space above than below centres the words. */
   --pill: 0.55rem 1.1rem 0.65rem;
 
@@ -74,6 +76,7 @@ button {
 
 @media (max-width: 720px) {
   .still {
+    top: calc(var(--menu) + 28dvh);
     width: 114vw;
     max-width: none;
   }
@@ -282,18 +285,24 @@ button {
   user-select: none;
 }
 
+/* Sideways scrolls by itself. Up and down is left to Roll.tsx, which turns it sideways. */
+.roll,
+.track {
+  touch-action: pan-x pinch-zoom;
+}
+
 /* The further you pull, the deeper the water. */
 .track {
   position: relative;
   display: flex;
   width: max-content;
   height: 100%;
-  padding: var(--menu) 0 1.5rem;
+  padding: var(--menu) 0 var(--foot);
   background: linear-gradient(90deg, var(--cream) 25%, #dbe6ea 60%, var(--water));
 }
 
 .track section {
-  --row: calc((100dvh - var(--menu) - 1.5rem) / 2);
+  --row: calc((100dvh - var(--menu) - var(--foot)) / 2);
 
   display: flex;
   flex: none;
@@ -594,6 +603,12 @@ button {
   overscroll-behavior: contain;
 }
 
+/* Sideways is for flipping through photos, from anywhere; up and down still scrolls the words. */
+.viewer,
+.viewer * {
+  touch-action: pan-y;
+}
+
 .viewer:focus {
   outline: none;
 }
@@ -614,8 +629,6 @@ button {
   overflow: hidden;
   background: #dbe6ea;
   user-select: none;
-  /* Sideways is for flipping through photos; up and down still scrolls. */
-  touch-action: pan-y;
 }
 
 /* The photo being looked at, with its neighbours waiting on either side. */
@@ -707,22 +720,40 @@ button {
 }
 
 .story {
+  --pad: 2rem;
+
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 2rem;
+  padding: var(--pad);
+}
+
+/* As wide as the page, so on phones the words slide along with the photo. */
+.words {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(var(--pad) * -1);
+  overflow: hidden;
+}
+
+/* Beside the photo they just change. */
+@media (min-width: 721px) {
+  .words .strip {
+    transform: none !important;
+  }
 }
 
 /* Only the words scroll, if there are too many. They fade out just above the buttons. */
 .story .text {
   --fade: 1.5rem;
 
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 0.9rem;
-  min-height: 0;
-  padding-bottom: var(--fade);
+  padding: 0 var(--pad) var(--fade);
   overflow-y: auto;
   overscroll-behavior: contain;
   mask-image: linear-gradient(#000 calc(100% - var(--fade)), transparent);
@@ -867,34 +898,30 @@ button {
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+/* On phones the sections are along the bottom, near the thumb, so your name and the icons stay put at the top. */
+@media (max-width: 640px) {
   :root {
-    --menu: 5.75rem;
-  }
-
-  .menu {
-    flex-wrap: wrap;
-    align-content: center;
-    gap: 0;
-    font-size: 0.9375rem;
-  }
-
-  .menu a {
-    padding: 0.35rem 0;
+    --foot: 3.5rem;
   }
 
   .menu .sections {
-    order: 1;
-    gap: clamp(0.7rem, 3.6vw, 1.5rem);
-    width: 100%;
+    position: fixed;
+    inset: auto 0 0;
+    justify-content: space-between;
+    gap: 0;
+    height: var(--foot);
+    padding: 0 var(--edge);
+  }
+
+  .menu .sections a {
+    padding: 0.75rem 0;
   }
 }
 
-/* Room for every section in the menu on the narrowest phones. */
+/* Room for every section on the narrowest phones. */
 @media (max-width: 370px) {
   .menu .sections {
-    gap: 0.55rem;
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
   }
 }
 
@@ -921,7 +948,7 @@ button {
   }
 
   .story {
-    padding: 1.25rem;
+    --pad: 1.25rem;
   }
 
   .story .controls {

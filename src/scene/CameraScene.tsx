@@ -31,6 +31,13 @@ const FOV = 35
 /** Pixels kept free for the menu above and the buttons below while taking a photo. */
 const ROOM_ABOVE = 72
 const ROOM_BELOW = 150
+/** Pixels taken up by the words on the opening screen of a phone. */
+const ROOM_WORDS = 215
+/** How tall the camera and its strap are, and how far their middle is below the middle of the view. */
+const TALL = 2.1
+const LOW = 0.18
+/** How much of the space left over there goes above the camera. The rest is for the water. */
+const ABOVE = 0.25
 const WATER_Y = -1.35
 
 /** Height of the view, one unit away from the lens. */
@@ -207,6 +214,18 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     const { home, close, end, look } = eye.current
     const aspect = state.size.width / state.size.height
     home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
+    // On upright screens, sit between the menu and the words, closer to the menu.
+    let drop = 0
+    if (aspect < 1) {
+      const { height } = state.size
+      const free = height - ROOM_ABOVE - ROOM_WORDS
+      home.z = Math.max(2.85 / (VIEW * aspect), (TALL * height) / (Math.max(free, height * 0.35) * VIEW))
+      const unit = (VIEW * home.z) / height
+      const spare = Math.max(free * unit - TALL, 0)
+      const top = ROOM_ABOVE * unit + spare * ABOVE
+      drop = (VIEW * home.z - TALL) / 2 - top + LOW
+      home.y -= drop
+    }
     const photo = MathUtils.smootherstep(glide.current, 0, 1)
     end.copy(SCREEN_CENTER)
     let distance = Math.min(SCREEN.size[1] / VIEW, SCREEN.size[0] / (VIEW * aspect)) * 0.96
@@ -224,7 +243,7 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     close.z += distance
     const cam = state.camera as PerspectiveCamera
     cam.position.lerpVectors(home, close, zoom)
-    cam.lookAt(look.set(0, -0.12, 0).lerp(end, zoom))
+    cam.lookAt(look.set(0, -0.12 - drop, 0).lerp(end, zoom))
   })
 
   return (

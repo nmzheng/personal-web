@@ -47,8 +47,50 @@ const firstOf = (index: number) => slides.findIndex((s) => s.index === index && 
 /** Where the buttons stop: at every story, and at the breaks. */
 const stops = slides.flatMap((s, i) => (s.page <= 0 ? [i] : []))
 
+type WordsProps = {
+  slide: Slide
+  /** 0 for the photo being looked at, -1 or 1 for the ones waiting on either side. */
+  place: number
+  onPick: (slide: number) => void
+}
+
+/** What is written next to one photo. */
+function Words({ slide: { content, next }, place, onPick }: WordsProps) {
+  const links = [content.link, content.code && { label: 'see the code', url: content.code }].filter((l) => !!l)
+  return (
+    <div className="text" style={{ left: `${place * 100}%`, right: `${-place * 100}%` }} inert={place !== 0}>
+      <Title id={place === 0 ? 'viewer-title' : undefined}>{content.title}</Title>
+      <p className="caption">{content.caption}</p>
+      {content.story.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      {next && (
+        <ul className="names">
+          {next.photos.map((photo) => (
+            <li key={photo.title}>
+              <button type="button" onClick={() => onPick(firstOf(allPhotos.indexOf(photo)))}>
+                {photo.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {content.tech && <p className="tech">{content.tech.join(' · ')}</p>}
+      {links.length > 0 && (
+        <p className="out">
+          {links.map(({ label, url }) => (
+            <a key={url} href={url} {...newTab(url)}>
+              {label}
+            </a>
+          ))}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /**
- * One photo opened up with its story. Clicking it on the right, or swiping, goes
+ * One photo opened up with its story. Clicking it on the right, or swiping anywhere, goes
  * through its pile, then on to the next story. Clicking on the left goes back. The buttons go
  * straight to another story, or to the break before a new section.
  */
@@ -87,12 +129,10 @@ export function PhotoViewer({ index, onChange }: Props) {
     },
     [onChange],
   )
-  const { picture, strip, go, handlers } = useSwipe(at, slides.length, show, isOpen)
+  const { picture, strip, words, go, handlers } = useSwipe(dialog, at, slides.length, show, isOpen)
 
-  const { content, next } = slides[at]
   const stop = stops.findLastIndex((i) => i <= at)
-  const links = [content.link, content.code && { label: 'see the code', url: content.code }].filter((l) => !!l)
-  const pile = isOpen && !next ? slides.filter((s) => s.index === index && s.page >= 0) : []
+  const pile = isOpen && !slides[at].next ? slides.filter((s) => s.index === index && s.page >= 0) : []
 
   return (
     <dialog
@@ -111,10 +151,11 @@ export function PhotoViewer({ index, onChange }: Props) {
         if (e.key === 'ArrowRight') go(1)
         if (e.key === 'ArrowLeft') go(-1)
       }}
+      {...handlers}
     >
       {isOpen && (
         <div className="viewer-body">
-          <div className="picture" ref={picture} {...handlers}>
+          <div className="picture" ref={picture}>
             <div className="strip" ref={strip}>
               {[at - 1, at, at + 1].map(
                 (n) =>
@@ -157,34 +198,12 @@ export function PhotoViewer({ index, onChange }: Props) {
             )}
           </div>
           <div className="story">
-            {/* A new one each time, so every story starts from the top. */}
-            <div className="text" key={at}>
-              <Title id="viewer-title">{content.title}</Title>
-              <p className="caption">{content.caption}</p>
-              {content.story.map((text) => (
-                <p key={text}>{text}</p>
-              ))}
-              {next && (
-                <ul className="names">
-                  {next.photos.map((photo) => (
-                    <li key={photo.title}>
-                      <button type="button" onClick={() => show(firstOf(allPhotos.indexOf(photo)))}>
-                        {photo.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {content.tech && <p className="tech">{content.tech.join(' · ')}</p>}
-              {links.length > 0 && (
-                <p className="out">
-                  {links.map(({ label, url }) => (
-                    <a key={url} href={url} {...newTab(url)}>
-                      {label}
-                    </a>
-                  ))}
-                </p>
-              )}
+            <div className="words">
+              <div className="strip" ref={words}>
+                {[at - 1, at, at + 1].map(
+                  (n) => slides[n] && <Words key={n} slide={slides[n]} place={n - at} onPick={show} />,
+                )}
+              </div>
             </div>
             <div className="controls">
               <button type="button" disabled={stop === 0} onClick={() => show(stops[stop - 1])}>

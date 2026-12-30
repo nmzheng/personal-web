@@ -24,6 +24,9 @@ const SCATTER = [
 const piles = allPhotos.filter((photo) => photo.more)
 const scatter = (photo: Photo) => piles.indexOf(photo) % SCATTER.length
 
+/** How quickly the roll slows down after it is let go, per millisecond. */
+const FRICTION = 0.0025
+
 /** How far the roll moves for each turn of the mouse wheel. */
 const WHEEL = 1.6
 
@@ -41,7 +44,24 @@ type Props = {
 export function Roll({ visible, target, onSection, onPhoto }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const end = useLineUp<HTMLParagraphElement>(site.end)
-  const drag = useRef({ active: false, moved: false, startX: 0, x: 0, speed: 0, glide: 0 })
+  const drag = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    x: 0,
+    y: 0,
+    t: 0,
+    /** Pixels per millisecond. */
+    speed: 0,
+    /** Where the roll is, kept here because browsers round it. */
+    left: 0,
+    glide: 0,
+  })
+  const stopGlide = () => {
+    cancelAnimationFrame(drag.current.glide)
+    drag.current.glide = 0
+  }
   const wasVisible = useRef(false)
   // Where the page loaded. After a reload, that is wherever the roll was left.
   const loadedAt = useRef(target)
@@ -52,7 +72,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
       wasVisible.current = false
       return
     }
-    cancelAnimationFrame(drag.current.glide)
+    stopGlide()
     const find = () => {
       if (target === loadedAt.current && lastSpot?.middle !== undefined) {
         return lastSpot.middle * el.scrollWidth - el.clientWidth / 2
@@ -89,7 +109,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
       e.preventDefault()
-      cancelAnimationFrame(drag.current.glide)
+      stopGlide()
       el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 24 : 1) * WHEEL
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -107,45 +127,73 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
     onSection(current)
   }
 
-  // Touch already drags natively; this gives the mouse the same pull.
+  // A finger going sideways scrolls natively, and the browser cancels the
+  // pointer when it does. This gives the mouse the same pull, and lets a finger
+  // going up or down pull the roll too: up is forward, like scrolling a page.
   const onPointerDown = (e: PointerEvent) => {
     const d = drag.current
-    d.moved = false
-    if (e.pointerType !== 'mouse' || e.button !== 0) return
-    cancelAnimationFrame(d.glide)
-    Object.assign(d, { active: true, startX: e.clientX, x: e.clientX, speed: 0 })
+    if (!e.isPrimary) return
+    // Touching a gliding roll only stops it, and shouldn't open a photo.
+    d.moved = e.pointerType !== 'mouse' && d.glide !== 0
+    if (e.button !== 0) return
+    stopGlide()
+    const { clientX: x, clientY: y } = e
+    Object.assign(d, { active: true, startX: x, startY: y, x, y, t: e.timeStamp, speed: 0 })
+    d.left = scroller.current!.scrollLeft
   }
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current
-    if (!d.active) return
-    if (!d.moved) {
-      if (Math.abs(e.clientX - d.startX) < CLICK_SLOP) return
+    const el = scroller.current!
+    if (!d.active || !e.isPrimary) return
+    const mouse = e.pointerType === 'mouse'
+    if (!el.classList.contains('pulling')) {
+      const far = mouse ? Math.abs(e.clientX - d.startX) : Math.hypot(e.clientX - d.startX, e.clientY - d.startY)
+      if (far < CLICK_SLOP) return
       d.moved = true
-      scroller.current!.setPointerCapture(e.pointerId)
-      scroller.current!.classList.add('pulling')
+      el.setPointerCapture(e.pointerId)
+      el.classList.add('pulling')
     }
     const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    const by = mouse || Math.abs(dx) > Math.abs(dy) ? dx : dy
+    d.speed = d.speed * 0.6 + (by / Math.max(e.timeStamp - d.t, 1)) * 0.4
     d.x = e.clientX
-    d.speed = d.speed * 0.6 + dx * 0.4
-    scroller.current!.scrollLeft -= dx
+    d.y = e.clientY
+    d.t = e.timeStamp
+    pull(by)
   }
-  const endDrag = () => {
+  const pull = (by: number) => {
     const d = drag.current
-    if (!d.active) return
+    const el = scroller.current!
+    d.left = Math.min(Math.max(d.left - by, 0), el.scrollWidth - el.clientWidth)
+    el.scrollLeft = d.left
+  }
+  const endDrag = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d.active || !e.isPrimary) return
     d.active = false
+    const pulled = scroller.current!.classList.contains('pulling')
     scroller.current!.classList.remove('pulling')
-    if (!d.moved || prefersReducedMotion()) return
-    const glide = () => {
-      d.speed *= 0.95
-      if (Math.abs(d.speed) < 0.5 || !scroller.current) return
-      scroller.current.scrollLeft -= d.speed
+    // Holding still before letting go leaves it where it is.
+    if (!pulled || e.type === 'pointercancel' || e.timeStamp - d.t > 80 || prefersReducedMotion()) return
+    let last = performance.now()
+    const glide = (now: number) => {
+      const dt = Math.max(now - last, 0)
+      last = now
+      d.speed *= Math.exp(-FRICTION * dt)
+      if (Math.abs(d.speed) < 0.03 || !scroller.current) {
+        d.glide = 0
+        return
+      }
+      pull(d.speed * dt)
       d.glide = requestAnimationFrame(glide)
     }
     d.glide = requestAnimationFrame(glide)
   }
   // Letting go of a drag over a photo shouldn't open it.
   const onClickCapture = (e: MouseEvent) => {
-    if (!drag.current.moved) return
+    // Clicks from the keyboard have no detail.
+    if (!drag.current.moved || !e.detail) return
     drag.current.moved = false
     e.preventDefault()
     e.stopPropagation()
