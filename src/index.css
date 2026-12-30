@@ -52,9 +52,21 @@ button {
   cursor: pointer;
 }
 
+/* Only for people using a keyboard. main.tsx says when. */
 :focus-visible {
+  outline: none;
+}
+
+.keys :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
+}
+
+/* Phones also flash a colored box over whatever is tapped, which covers the whole photo. */
+.photo,
+.tap,
+.stickers img {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The 3D camera fills the window behind everything else. */
@@ -76,7 +88,7 @@ button {
 
 @media (max-width: 720px) {
   .still {
-    top: calc(var(--menu) + 28dvh);
+    top: calc(50dvh - 6.2rem);
     width: 114vw;
     max-width: none;
   }
@@ -267,7 +279,7 @@ button {
 }
 
 /* It fills the window, so an outline would only frame the whole page. */
-.roll:focus-visible {
+.keys .roll:focus-visible {
   outline: none;
 }
 
@@ -609,7 +621,8 @@ button {
   touch-action: pan-y;
 }
 
-.viewer:focus {
+.viewer:focus,
+.keys .viewer:focus {
   outline: none;
 }
 
@@ -679,8 +692,11 @@ button {
   padding: 0;
   border: 0;
   background: none;
-  outline-offset: -6px;
   cursor: e-resize;
+}
+
+.keys .tap:focus-visible {
+  outline-offset: -6px;
 }
 
 .tap.back {

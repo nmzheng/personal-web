@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { MathUtils, Vector3, type CanvasTexture, type Group, type PerspectiveCamera } from 'three'
 import { MODEL_URL } from '../config'
@@ -31,13 +31,13 @@ const FOV = 35
 /** Pixels kept free for the menu above and the buttons below while taking a photo. */
 const ROOM_ABOVE = 72
 const ROOM_BELOW = 150
-/** Pixels taken up by the words on the opening screen of a phone. */
-const ROOM_WORDS = 215
+/** Where your name at the top of the opening screen ends, in pixels. */
+const NAME_END = 47
+/** The least space kept above and below the camera there, in pixels. */
+const GAP = 20
 /** How tall the camera and its strap are, and how far their middle is below the middle of the view. */
-const TALL = 2.1
-const LOW = 0.18
-/** How much of the space left over there goes above the camera. The rest is for the water. */
-const ABOVE = 0.25
+const TALL = 2.18
+const LOW = 0.22
 const WATER_Y = -1.35
 
 /** Height of the view, one unit away from the lens. */
@@ -111,6 +111,20 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
   const viewfinder = useMemo(() => canvasTexture(1024, 698, () => {}), [])
   useEffect(() => () => viewfinder.dispose(), [viewfinder])
   const busy = open || trying
+  // Where the headline on the opening screen starts, in pixels from the top.
+  const headline = useRef(0)
+  const { width, height } = useThree((state) => state.size)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const title = document.querySelector('.landing h1')
+      if (!title) return
+      // The letters start a little below the top of their line.
+      headline.current = title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).fontSize) * 0.17
+    }
+    measure()
+    // The words can still change size once the real font has loaded.
+    document.fonts.ready.then(() => requestAnimationFrame(measure))
+  }, [width, height])
   // Which of the two places the camera is moving to, or coming back from.
   const toPhoto = useRef(trying)
   // How far between them it is: 0 at the roll, 1 at taking a photo.
@@ -214,16 +228,14 @@ function Rig({ open, trying, drawScreen, arrived, portrait, onOpen, onArrive }: 
     const { home, close, end, look } = eye.current
     const aspect = state.size.width / state.size.height
     home.set(0, 0.7, Math.max(5.2, 3.1 / (VIEW * aspect)))
-    // On upright screens, sit between the menu and the words, closer to the menu.
+    // On upright screens, sit right in the middle between your name and the headline.
     let drop = 0
     if (aspect < 1) {
       const { height } = state.size
-      const free = height - ROOM_ABOVE - ROOM_WORDS
-      home.z = Math.max(2.85 / (VIEW * aspect), (TALL * height) / (Math.max(free, height * 0.35) * VIEW))
-      const unit = (VIEW * home.z) / height
-      const spare = Math.max(free * unit - TALL, 0)
-      const top = ROOM_ABOVE * unit + spare * ABOVE
-      drop = (VIEW * home.z - TALL) / 2 - top + LOW
+      const free = headline.current - NAME_END
+      home.z = Math.max(2.85 / (VIEW * aspect), (TALL * height) / (Math.max(free - 2 * GAP, height * 0.35) * VIEW))
+      const middle = (NAME_END + free / 2) / height
+      drop = (0.5 - middle) * VIEW * home.z + LOW
       home.y -= drop
     }
     const photo = MathUtils.smootherstep(glide.current, 0, 1)
