@@ -7,7 +7,7 @@ import { CameraScene } from './scene/CameraScene'
 import { PhotoBooth } from './booth/PhotoBooth'
 import { useBooth } from './booth/useBooth'
 import { PhotoViewer } from './roll/PhotoViewer'
-import { Roll } from './roll/Roll'
+import { Roll, type Target } from './roll/Roll'
 
 const START: Place = { section: sections[0].id, photo: null }
 
@@ -16,7 +16,7 @@ const opensElsewhere = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey
 
 export default function App() {
   // Where the roll was last sent, or null for the camera.
-  const [target, setTarget] = useState(() => placeFromHash(window.location.hash))
+  const [target, setTarget] = useState<Target | null>(() => placeFromHash(window.location.hash))
   // True once we are inside the camera's screen and the roll has taken over.
   // A link straight to a section or story starts there.
   const [arrived, setArrived] = useState(target !== null)
@@ -24,7 +24,10 @@ export default function App() {
   const [photo, setPhoto] = useState(target?.photo ?? null)
   // The same as `photo`, but readable straight away inside event handlers.
   const shown = useRef(photo)
-  const closing = useRef(false)
+  /** The photo that was clicked on the roll, if that is how the story was opened. */
+  const clicked = useRef<number | null>(null)
+  /** The photo being closed, until the address has caught up. */
+  const closing = useRef<number | null>(null)
   const open = target !== null
   const [trying, setTrying] = useState(false)
   const booth = useBooth(trying)
@@ -36,15 +39,32 @@ export default function App() {
     setPhoto(index)
   }
 
+  // After flipping on to other photos, closing shows the last one on the roll
+  // instead of the one that was clicked.
+  const leave = (index: number) => {
+    if (index !== clicked.current) setTarget({ section: sectionOf(index), photo: index, leaving: true })
+    clicked.current = null
+  }
+  const nameSection = (index: number) =>
+    history.replaceState(null, '', hashFor({ section: sectionOf(index), photo: null }))
+
   // The browser's back and forward buttons.
   useEffect(() => {
     const onPop = () => {
-      // Closing a story goes back a step; the roll should stay where it is.
-      if (closing.current) {
-        closing.current = false
+      // Closing a story goes back a step. The roll has already been taken care of.
+      if (closing.current !== null) {
+        nameSection(closing.current)
+        closing.current = null
         return
       }
       const place = placeFromHash(window.location.hash)
+      const left = shown.current
+      if (left !== null && place && place.photo === null) {
+        show(null)
+        leave(left)
+        nameSection(left)
+        return
+      }
       const story = shown.current !== null || (place?.photo ?? null) !== null
       show(place?.photo ?? null)
       setTarget((was) => (place && was && story ? was : place))
@@ -98,13 +118,20 @@ export default function App() {
     show(index)
     if (index !== null) {
       const url = hashFor({ section: sectionOf(index), photo: index })
-      if (was === null) history.pushState({ story: true }, '', url)
-      else history.replaceState(history.state, '', url)
-    } else if (history.state?.story) {
-      closing.current = true
+      if (was === null) {
+        clicked.current = index
+        history.pushState({ story: true }, '', url)
+      } else {
+        history.replaceState(history.state, '', url)
+      }
+      return
+    }
+    leave(was!)
+    if (history.state?.story) {
+      closing.current = was
       history.back()
     } else {
-      history.replaceState(null, '', hashFor({ section: sectionOf(was!), photo: null }))
+      nameSection(was!)
     }
   }
 

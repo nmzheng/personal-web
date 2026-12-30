@@ -33,10 +33,13 @@ const WHEEL = 1.6
 const size = (photo: Photo) =>
   photo.tall ? 'big tall' : photo.big ? 'big' : photo.small ? 'small' : undefined
 
+/** `leaving` is for a story that was just closed: its photo should be there, without the roll sliding past everything. */
+export type Target = Place & { leaving?: boolean }
+
 type Props = {
   visible: boolean
   /** Where to move to. A new object moves there again, even if it is the same place. */
-  target: Place
+  target: Target
   onSection: (id: string) => void
   onPhoto: (index: number) => void
 }
@@ -82,6 +85,15 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
         return el.scrollLeft + box.left + box.width / 2 - el.clientWidth / 2
       }
       return el.querySelector<HTMLElement>(`[data-section="${target.section}"]`)?.offsetLeft ?? 0
+    }
+    if (target.leaving) {
+      const photo = el.querySelector<HTMLElement>(`[data-photo="${target.photo}"]`)!
+      const box = photo.getBoundingClientRect()
+      const middle = box.left + box.width / 2
+      if (middle < 0 || middle > el.clientWidth) el.scrollTo({ left: find(), behavior: 'instant' })
+      // The browser hands the focus back to the photo that was clicked. Move it along too.
+      const focus = requestAnimationFrame(() => photo.focus({ preventScroll: true }))
+      return () => cancelAnimationFrame(focus)
     }
     // Jump when the roll first appears; slide when moving around inside it.
     const smooth = wasVisible.current && !prefersReducedMotion()
