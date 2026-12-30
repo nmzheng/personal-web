@@ -4,7 +4,7 @@ my personal website, at **[nicolemzheng.com](https://nicolemzheng.com)**.
 
 [![a silver canon camera floating on water, next to the words "hey, i'm nicole"](public/preview.jpg)](https://nicolemzheng.com)
 
-it opens on a 3d version of my camera, a canon ixy 650, floating on still water. you can spin it around, or click it to go in through its screen. inside is a camera roll of my projects, experiences, clubs and a few other things.
+it opens on a 3d version of my camera, a canon ixy 650, floating on still water. you can spin it around, or click it to go in through its screen. inside is a camera roll of my projects, experiences, clubs and a few things about me.
 
 ## things to try
 
