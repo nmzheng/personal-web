@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { allPhotos, sections, type Photo, type Section } from '../content'
 import { newTab } from '../newTab'
 import { lastSpot, remember } from '../spot'
+import { keepDates } from './keepDates'
 import { PhotoImage } from './PhotoImage'
 import { SectionCard } from './SectionCard'
 import { Title } from './Title'
@@ -60,7 +61,7 @@ function Words({ slide: { content, next }, place, onPick }: WordsProps) {
   return (
     <div className="text" style={{ left: `${place * 100}%`, right: `${-place * 100}%` }} inert={place !== 0}>
       <Title id={place === 0 ? 'viewer-title' : undefined}>{content.title}</Title>
-      <p className="caption">{content.caption}</p>
+      <p className="caption">{keepDates(content.caption)}</p>
       {content.story.map((text) => (
         <p key={text}>{text}</p>
       ))}

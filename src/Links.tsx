@@ -23,8 +23,7 @@ const SPAN: Record<string, [start: number, width: number]> = {
 
 /** What shows under the icons while pointing at one: where it goes, without the technical start. */
 function hint(label: string, url: string | null) {
-  if (label === 'resume') return 'download'
-  return (url ?? label).replace(/^(mailto:|https?:\/\/(www\.)?)/, '').replace(/\/$/, '')
+  return (url ?? label).replace(/^(mailto:|https?:\/\/(www\.)?|\/)/, '').replace(/\/$/, '')
 }
 
 /** Email opens in place and the resume downloads; everything else gets a new tab. */

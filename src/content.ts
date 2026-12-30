@@ -93,7 +93,7 @@ export const site = {
   links: [
     { label: "github", url: "https://github.com/nmzheng" },
     { label: "linkedin", url: "https://www.linkedin.com/in/nicolemzheng/" },
-    { label: "resume", url: null }, // '/resume.pdf', with the file in public/
+    { label: "resume", url: "/nicolezheng_resume.pdf" }, // the file is in public/
     { label: "email", url: "mailto:nicolemzheng@gmail.com" },
   ] as { label: string; url: string | null }[],
 };
@@ -109,7 +109,7 @@ export const sections: Section[] = [
         caption: "every mit assignment in one place",
         story: [
           "MIT classes post their assignments on so many different platforms that it's hard to keep track. Octopi pulls them all into one list, so you can see what's due and what still needs to get done.",
-          "I work on the front end in a team of three. I've built bulk updates for marking assignments done, deadline extensions, assignment editing, and the color themes.",
+          "I'm part of a three-person team working on the frontend. I've built features that make managing assignments easier, including bulk completion updates, deadline extensions, assignment editing, and customizable color themes.",
         ],
         tech: ["react", "javascript", "cloudflare workers"],
         image: "/photos/octopi-logo.webp",
@@ -128,7 +128,7 @@ export const sections: Section[] = [
         ],
         more: [
           {
-            caption: "what it looks like when you sign in",
+            caption: "the assignment dashboard",
             image: "/photos/octopi.webp",
             alt: "the octopi website, with classes on the left and a list of assignments sorted by due date",
           },
@@ -139,8 +139,8 @@ export const sections: Section[] = [
         caption: "saving power on hot days",
         story: [
           "On hot days, everyone turns on their AC and the power grid struggles to keep up. Commonwatt picks which buildings to ask to use less, pays them if they say yes, and avoids asking the same neighborhoods every time.",
-          "I built the AI agents. One drafts a plan, and a second one checks it and sends it back if something's off. They use 11 tools that cite their sources, and a person approves every plan before it goes out.",
-          "I also built the interactive map of 2,289 Boston buildings. We made this in a team of three at a hackathon in October 2026.",
+          "I built the AI agents. One drafts a plan, and a second one checks it and sends it back if something's off. The agents have access to 11 tools and cite their sources, while a human reviews and approves every plan before it's sent out.",
+          "I also built the interactive map of 2,289 Boston buildings. I built this as part of a three-person team at a hackathon in October 2026.",
         ],
         image: "/photos/commonwatt.webp",
         alt: "the commonwatt website, which says keep the grid up without leaning on the same neighborhoods twice",
@@ -157,7 +157,7 @@ export const sections: Section[] = [
         code: "https://github.com/sbanerjee4/commonwatt",
         more: [
           {
-            caption: "the team",
+            caption: "our team",
             image: "/photos/commonwatt-team.webp",
             alt: "three teammates standing with a purple ghost banner at the hackathon",
           },
@@ -167,9 +167,9 @@ export const sections: Section[] = [
         title: "baton",
         caption: "for when hospital shifts change",
         story: [
-          "When a hospital shift ends, someone has to pass on everything they know about each patient. Baton writes a first draft of that and points out anything that's missing or doesn't match up.",
-          "I built the pipeline that reads clinical notes with an LLM and turns them into structured data. It checks the output with rules, links every fact back to its source, and is tested on cases written to break it.",
-          "I also built the patient page in React. We made this in a team of four at HackMIT in September 2026.",
+          "When a hospital shift ends, doctors and nurses need to pass on everything they know about each patient. Baton helps with that handoff by drafting a summary and flagging anything that's missing or inconsistent.",
+          "I built the pipeline that reads clinical notes with an LLM and turns them into structured data. It checks the output with rules, links every fact back to its source, and is tested on adversarial cases.",
+          "I also built the patient page in React. We made this as a four-person team at HackMIT in September 2026.",
         ],
         image: "/photos/baton.webp",
         alt: "the baton logo, a drawing of one hand passing a blue baton to another",
@@ -178,7 +178,7 @@ export const sections: Section[] = [
         code: "https://github.com/batonmit/baton",
         more: [
           {
-            caption: "the site (the patients are fake)",
+            caption: "patient dashboard (synthetic data)",
             image: "/photos/baton-site.webp",
             alt: "the baton website, with a list of patients and what still needs attention for each one",
           },
@@ -188,9 +188,9 @@ export const sections: Section[] = [
         title: "f1 telemetry",
         caption: "predicting the next two seconds of a race",
         story: [
-          "A neural network that uses the last 10 seconds of a driver's data to predict the next 2.",
-          "We wanted to know if it helps to include the car in front, and tested it on Monza, Monaco, Silverstone and Bahrain.",
-          "I wrote the code that checks which laps are good enough to train on, and made track maps like this one. This was a team of four.",
+          "We built a neural network that uses a driver's previous 10 seconds of telemetry to predict their speed over the next 2 seconds.",
+          "We wanted to see whether information about the car ahead improved predictions, so we compared models with and without it across Monza, Monaco, Silverstone, and Bahrain. On the 2025 Bahrain race, our predictions were off by about 4 km/h on average, compared to 29 km/h for assuming the speed stays the same. Adding the car ahead didn't improve them there.",
+          "I wrote the code to filter out laps that weren't suitable for training and built track visualizations like this one. This was a four-person team.",
         ],
         image: "/photos/f1-telemetry.webp",
         alt: "a map of the bahrain track, colored by the car's speed",
@@ -204,19 +204,19 @@ export const sections: Section[] = [
       {
         title: "robust credit allocation",
         slug: "credit",
-        caption: "final project for 15.C57 at mit",
+        caption: "robust optimization, fall 2026",
         story: [
           "A bank wants to raise some people's credit limits, but it doesn't know for sure who's going to pay it back.",
           "We predicted default risk for 30,000 real cardholders, then built an optimization model that holds up even when some of those predictions are wrong.",
           "In our worst-case test, the standard version went 40% over the bank's loss limit and ours stayed under it, for about 6% less expected profit. It only had to change 12 of 4,500 decisions.",
-          "We did this in a team of three, December 2026.",
+          "This was our final project for 15.C57 at MIT, built by a three-person team in December 2026.",
         ],
         tech: ["python", "julia", "gurobi"],
         image: "/photos/credit-problem.webp",
         alt: "a slide showing what happens when a bank raises a limit: the cardholder repays and it earns interest, or defaults and it loses the money",
         more: [
           {
-            caption: "how it turned out",
+            caption: "final results",
             image: "/photos/credit-results.webp",
             alt: "a slide of bar charts comparing the simple rule, the nominal plan and the robust plan. only the robust plan stays within the loss cap",
           },
@@ -227,7 +227,7 @@ export const sections: Section[] = [
         caption: "bounties for secret restaurant recipes",
         story: [
           "From the Source lets you post a bounty for a restaurant dish you love, and other people earn points for figuring out the recipe.",
-          "I built the Google login and sessions, the user profiles, and the page where you submit a recipe.",
+          "I built the Google login and session management, user profiles, and recipe submission page.",
           'I made it with a friend for web.lab, MIT\'s web development class, in January 2026. It plays "From the Start" by Laufey when you open it, because of the name.',
         ],
         image: "/photos/from-the-source.webp",
@@ -240,11 +240,11 @@ export const sections: Section[] = [
         },
       },
       {
-        title: "circuits",
-        caption: "a hearing aid & a race car",
+        title: "circuit work",
+        caption: "made a model hearing aid & self driving car!",
         story: [
           "I have hearing loss, so a friend and I built our own hearing aid.",
-          "It works as an amplifier, so sound goes in and comes out louder through the speaker in the front.",
+          "It works as an audio amplifier: sound enters through a microphone, gets amplified by the circuit, and plays through the speaker in the front.",
         ],
         image: "/photos/hearing-aid.webp",
         alt: "a breadboard full of wires next to a small speaker and two laptops",
@@ -253,7 +253,7 @@ export const sections: Section[] = [
           {
             title: "breadboards",
             caption: "syracuse university, 2024",
-            story: ["From a summer program I did in electrical engineering."],
+            story: ["This is from a summer program I did in electrical engineering. We built circuits on breadboards like these."],
             image: "/photos/circuits.webp",
             alt: "a table covered in breadboards, chips and colored wires",
           },
@@ -261,7 +261,7 @@ export const sections: Section[] = [
             title: "race car",
             caption: "2nd place, mit racecar grand prix, 2025",
             story: [
-              "Our car drove itself around a track in an empty ice rink and placed 2nd.",
+              "Our car drove itself around a cardboard track in an empty ice rink. We placed 2nd!",
             ],
             image: "/photos/race-car.webp",
             alt: "a small robot car on an indoor track with cardboard walls",
@@ -296,9 +296,9 @@ export const sections: Section[] = [
             title: "company retreat",
             caption: "in the lithuanian countryside",
             story: [
-              "We all headed out of the city for a team retreat. This was the food spread, and I got to enjoy some traditional Lithuanian dishes.",
-              "Over the summer, I got really close with everyone on the team. Two or three times a week, whenever we were all in the office, we'd have lunch together and talk about everything from weddings and gardening to politics and what life in Lithuania was like. I came in as an intern, but by the end of the summer, these were people I genuinely looked forward to seeing every day.",
+              "Throughout the summer, lunch became one of my favorite parts of the workday. Two or three times a week, whenever we were all in the office, we'd sit down together and talk about everything from weddings and gardening to politics and what life in Lithuania was like. I came in as an intern, but by the end of the summer, these were people I genuinely looked forward to seeing every day.",
               "Before leaving, I got everyone mugs as a little thank-you gift.",
+              "In this photo, we're on a company retreat in the countryside. We learned survival skills, including how to put up a tent, and I got to try even more Lithuanian food. It was such a fun day!",
             ],
             image: "/photos/company-dinner.webp",
             alt: "a long wooden table covered in plates of food",
@@ -309,9 +309,9 @@ export const sections: Section[] = [
         title: "mit sloan",
         caption: "data science research assistant, spring 2026",
         story: [
-          "I worked with Professor Kerry Siani on the data for a faculty research paper about state finances. It covers the revenue, spending, and debt of all 50 states from 1948 to 1980, and it started as 2,000+ scanned pages of old reports.",
-          "I built a Python pipeline that uses LLMs to read the scans and turn them into structured data. The reports changed from year to year, so I made a separate workflow for each one and kept refining the prompts, which made the extraction 30% more accurate.",
-          "Old scans are easy to misread, so the pipeline also cross-checks 40+ financial variables against each other. That corrected thousands of wrong digits. Then I matched up the categories across years, so the numbers can be compared over all three decades.",
+          "I worked with Professor Kerry Siani on a faculty research paper studying state finances. The project involved piecing together revenue, spending, and debt data across all 50 states from 1948 to 1980, using more than 2,000 pages of scanned historical reports.",
+          "I built a Python pipeline using LLMs and OCR to extract the information and turn it into structured data. Since the reports changed in format from year to year, I developed separate workflows for different report formats and continuously refined the prompts, improving extraction accuracy by 30%.",
+          "Historical scans are often difficult to read, so I also built cross-checks across 40+ financial variables to catch inconsistencies and correct thousands of extraction errors. Finally, I standardized categories across years so the data could be compared consistently over three decades.",
         ],
         image: "/photos/mit-sloan.webp",
         alt: "the mit sloan school of management logo",
@@ -319,11 +319,11 @@ export const sections: Section[] = [
       },
       {
         title: "mit political science",
-        caption: "data science research assistant, winter 2025-26",
+        caption: "data science research assistant, winter 2025–26",
         story: [
-          "The MBTA Communities Act is a Massachusetts law that requires towns near public transit to allow more multifamily housing. I worked with Professor F. Daniel Hidalgo to analyze how 140 of those towns were following it, which affects 7,000+ homes.",
-          "The details were spread across planning documents, meeting minutes and public comments. I collected 600+ zoning records from them and built a Polars pipeline that cleans and checks the data, so every town can be compared on the same 15 zoning parameters.",
-          "I turned the results into an interactive dashboard that shows each town's compliance, housing capacity and development, and presented it.",
+          "The MBTA Communities Act is a Massachusetts law requiring towns served by public transit to allow more multifamily housing. I worked with Professor F. Daniel Hidalgo to study how 140 municipalities were implementing the law and what that could mean for more than 7,000 housing units.",
+          "The information was scattered across planning documents, meeting minutes, and public comments. I compiled 600+ zoning records and built a Polars pipeline to clean, validate, and standardize the data across 15 zoning parameters, making it possible to compare towns consistently.",
+          "I turned the results into an interactive dashboard showing each town's compliance, housing capacity, and development.",
         ],
         image: "/photos/mit-political-science.webp",
         alt: "the mit political science logo",
@@ -341,8 +341,8 @@ export const sections: Section[] = [
         title: "appdev",
         caption: "director of marketing, webmaster",
         story: [
-          "AppDev is MIT's software development club, a space for students to get together and learn how to create projects.",
-          "I lead marketing and run the website. I added the archive of past projects, and I keep the team and product pages up to date.",
+          "AppDev is MIT's software development club, where students collaborate to build software projects.",
+          "I lead marketing to promote our projects and also manage the club's website.",
         ],
         tech: ["next.js", "react", "typescript", "tailwind"],
         image: "/photos/appdev.webp",
@@ -355,8 +355,8 @@ export const sections: Section[] = [
         slug: "mitit",
         caption: "director of internal events",
         story: [
-          "We run a programming contest for high school and college students. I plan the socials and events for our team.",
-          "I also did competitive programming in high school and placed 2nd in the advanced division at Lockheed Martin's CodeQuest.",
+          "I've been involved in competitive programming since high school, when I placed 2nd in the advanced division at Lockheed Martin's CodeQuest. Now, I'm part of the team behind MITIT, which runs programming competitions for high school and college students around the world.",
+          "As director of internal events, I coordinate contest logistics and plan socials and events for our team. It's been fun getting to contribute to a community built around something I've enjoyed for so long.",
         ],
         image: "/photos/mitit-exec.webp",
         alt: "eight students in front of a slide that says congrats to new exec",
@@ -366,7 +366,7 @@ export const sections: Section[] = [
           {
             caption: "cake decorating",
             story: [
-              "Results from a team social I planned for the club's third birthday! Although we're new, we've had over 10,000 contestants from more than 90 countries.",
+              "Results from a team social I planned for MITIT's third birthday! In just three years, we've welcomed over 10,000 contestants from more than 90 countries.",
             ],
             image: "/photos/mitit-cakes.webp",
             alt: "four cakes in a row, decorated with bright icing, sprinkles and crushed cookies",
@@ -378,7 +378,7 @@ export const sections: Section[] = [
         slug: "ux",
         caption: "digital product experience analyst",
         story: [
-          "I work with the MIT Libraries' UX team on their new website. Ahead of the launch, I completed a 12-task mobile usability test that flagged low-contrast text and unclear labels. I also review design mockups and propose features, like topic filters to help people find the right expert faster.",
+          "I work with the MIT Libraries' UX team on their new website. Ahead of the launch, I conducted a 12-task mobile usability test, identifying issues with text contrast and unclear labels. I also review design mockups and propose features, like topic filters to help people find the right expert faster.",
         ],
         image: "/photos/mit-libraries.webp",
         alt: "the new mit libraries homepage, with a big search box over an old map of boston",
@@ -388,8 +388,8 @@ export const sections: Section[] = [
         title: "teaching",
         caption: "math ta & tutor",
         story: [
-          "I'm a teaching assistant for multivariable calculus at MIT, and for an algorithms class in January 2027.",
-          "I was also a math tutor all four years of high school, and one of 15 students picked for my county's math team.",
+          "Math has always been one of my favorite subjects, and I've spent much of my time outside the classroom helping others learn it, too. I tutored math throughout all four years of high school and was one of 15 students selected for my county's math team.",
+          "Now, I'm a teaching assistant at MIT for multivariable calculus, and for an algorithms class in January 2027.",
         ],
         image: "/drawings/teaching.svg",
         alt: "a drawing of a chalkboard with a curved surface on it",
@@ -398,7 +398,7 @@ export const sections: Section[] = [
         title: "latte lab",
         caption: "operations team",
         story: [
-          "We bring the MIT community together with coffee events. This is from one of our club socials, where we went cafe hopping!",
+          "Latte Lab is a student club that brings people together over coffee. This is from one of our internal socials, where we went cafe hopping!",
         ],
         image: "/photos/latte-lab.webp",
         alt: "a hand holding a latte with a heart poured in the foam",
@@ -408,7 +408,7 @@ export const sections: Section[] = [
         more: [
           {
             caption: "rose cardamom latte with mochi",
-            story: ["This is from one of the first Latte Lab events I went to, during my freshman year."],
+            story: ["This was the first Latte Lab event I went to during my freshman year. There were always lines around the corner for a cup of coffee, and I remember how nice it was to see everyone come together over something so simple. It was the kind of community I wanted to be part of."],
             image: "/photos/iced-lattes.webp",
             alt: "three iced coffees topped with rose petals, next to pink mochi",
           },
@@ -419,9 +419,9 @@ export const sections: Section[] = [
         slug: "weekends",
         caption: "weekends@mit team",
         story: [
-          "Mental health awareness is really important to me, and the Wellbeing Lab gives students a space to focus on themselves and their happiness.",
-          "Weekends@MIT hosts free events every Friday night for students looking to spend time with friends and try something different. We've done Bob Ross painting, Lego and game nights, bracelet making, and slime. Pictured here is one of my favorites that I ran: making fruit flower bouquets.",
-          "I love getting to create these little moments and bring smiles to people's faces :)",
+          "Mental health is something I care deeply about, and I think having spaces to unwind, connect with others, and try something new is an important part of wellbeing. That's what drew me to the Wellbeing Lab.",
+          "Weekends@MIT hosts free events every Friday night, giving students a chance to spend time with friends and step away from their usual routines. We've done Bob Ross painting, Lego and game nights, bracelet making, and slime. Pictured here is one of my favorites that I organized: making fruit flower bouquets.",
+          "I love getting to put these events together and creating little moments that make someone's week a bit better :)",
         ],
         image: "/photos/weekends.webp",
         alt: "metal bowls of strawberries, raspberries, blackberries, blueberries and melon",
@@ -443,9 +443,8 @@ export const sections: Section[] = [
         title: "sciexcite inc",
         caption: "co-ceo, science for kids",
         story: [
-          "SciExcite is a student-led nonprofit that does hands-on science with kids, primarily in underserved areas.",
+          "SciExcite is a student-led nonprofit that brings hands-on science education to children, particularly in underserved communities.",
           "It stopped during COVID, so I spent the summer before my junior year of high school bringing it back. As co-CEO, I managed a team of 15 volunteers, worked with over 20 community and school partners, and organized experiments for more than 150 kids each year.",
-          "This is from when we made oobleck!",
         ],
         image: "/photos/slime.webp",
         alt: "nicole and a kid in an orange hard hat holding up their hands at a table covered in oobleck",
@@ -462,9 +461,9 @@ export const sections: Section[] = [
         slug: "me",
         caption: "by the charles",
         story: [
-          "Hi, I'm Nicole! I study CS & AI at MIT, and I love getting the little details right.",
+          "Hi, I'm Nicole! I study CS & AI at MIT, and I like finding beauty in the little things.",
           "When I'm not coding, I'm usually painting, drinking matcha, trying new foods, or convincing my friends to play mahjong or poker with me.",
-          "My goal for 2026 was to take more pictures. I like observing the world around me, and photography gives me a way to capture those observations and turn them into something tangible, almost like its own form of art. I bought a Canon IXY 650 for this. It's also the camera you see at the front of this site.",
+          "My goal for 2026 was to take more pictures. I like observing the world around me, and photography gives me a way to capture those observations and turn them into something tangible, almost like its own form of art. I bought a Canon IXY 650, which is the camera you see at the front of this site.",
         ],
         image: "/photos/me.webp",
         alt: "nicole in a brown puffer jacket by the charles river in fall",
@@ -505,7 +504,7 @@ export const sections: Section[] = [
         caption: "painting & drawing",
         story: [
           "Making and observing art are my favorite pastimes. Flip to see a few pieces I've made recently.",
-          "This one's an oil painting of the stick restaurants put completed orders on.",
+          "This one's an oil painting of a ticket spike, the little stand restaurants use to hold completed orders.",
         ],
         image: "/photos/restaurant-stick.webp",
         alt: "a painting of crumpled paper order tickets on a spike, on a dark blue table",
@@ -546,7 +545,7 @@ export const sections: Section[] = [
         slug: "museums",
         caption: "galleria dell'accademia, florence",
         story: [
-          "I love going to art museums and getting up close to see the brushstrokes and hyperanalyze how each painting was made.",
+          "I love visiting art museums, getting up close to the paintings, and hyperanalyzing every brushstroke to figure out how they were made.",
         ],
         image: "/photos/looking-at-art.webp",
         alt: "nicole from behind, looking up at paintings in gold frames",
@@ -563,7 +562,7 @@ export const sections: Section[] = [
       {
         title: "food",
         caption: "i like trying new things",
-        story: ["Sushi will forever be my favorite food, though."],
+        story: ["Sushi will probably always be my favorite food. Flip through to see some of the other things I've tried and made."],
         image: "/photos/sushi.webp",
         alt: "a wooden board covered in sushi",
         stickers: [{ name: "ramen-cats", x: 88, y: 80, width: 25, turn: 7 }],
@@ -580,7 +579,7 @@ export const sections: Section[] = [
             title: "steamed buns",
             caption: "for a school cultural food fair",
             story: [
-              "My friend and I made them to teach people about Chinese culture! They're called baozi (包子), fluffy steamed buns usually filled with pork or veggies.",
+              "My friend and I made these to share about Chinese food and culture! They're called baozi (包子), fluffy steamed buns usually filled with pork or veggies.",
             ],
             image: "/photos/buns.webp",
             alt: "a big steamer full of buns on the stove",
@@ -589,7 +588,7 @@ export const sections: Section[] = [
             title: "baking",
             caption: "for someone special's birthday",
             story: [
-              "I love baking and cooking for my loved ones. Bringing a dish to life is rewarding, and being in the kitchen calms me.",
+              "I love baking and cooking for my loved ones. Bringing a dish to life is so rewarding, and being in the kitchen calms me.",
             ],
             image: "/photos/baking.webp",
             alt: "nicole as a kid, holding two small decorated cakes",
@@ -613,8 +612,7 @@ export const sections: Section[] = [
             title: "pink soup fest",
             caption: "vilnius, lithuania",
             story: [
-              "Vilnius has an annual festival for šaltibarščiai, a cold pink beet soup that's a national symbol.",
-              "It's made with kefir, so it's a little sour. I didn't like it at first, but it eventually grew on me.",
+              "Vilnius has an annual festival celebrating šaltibarščiai, a cold pink beet soup that's something of a national symbol. It's made with kefir, so it's a little sour. I wasn't a fan at first, but it eventually grew on me.",
             ],
             image: "/photos/pink-soup.webp",
             alt: "nicole and friends posing with two people dressed as kefir bottles",
@@ -623,7 +621,7 @@ export const sections: Section[] = [
             title: "riga",
             caption: "latvia",
             story: [
-              "The old town in Riga, a few hours by bus from Vilnius.",
+              "This is the old town in Riga, a few hours by bus from Vilnius. The Daugava River cuts right through the city, and it's a stunning sight.",
             ],
             image: "/photos/riga.webp",
             alt: "old buildings and a green church spire in riga",
@@ -661,7 +659,7 @@ export const sections: Section[] = [
           {
             title: "london",
             caption: "england",
-            story: ["Hey Ben!"],
+            story: ["Hey Ben, what's cooking, good looking?"],
             image: "/photos/london.webp",
             alt: "big ben in golden evening light",
           },
@@ -671,7 +669,7 @@ export const sections: Section[] = [
         title: "games",
         caption: "mahjong, poker, sudoku, wordle & more",
         story: [
-          "I love playing mahjong and poker with friends and family. You'll also often find me playing the NYT Sudoku, Wordle, and Krillion!",
+          "I love playing mahjong and poker with friends and family. You'll also often find me playing NYT Sudoku, Wordle, or Krillion!",
         ],
         image: "/photos/mahjong.webp",
         alt: "a table of mahjong tiles in the middle of a game",
@@ -681,7 +679,7 @@ export const sections: Section[] = [
         title: "music",
         caption: "song recs welcome",
         story: [
-          "Some of my favorite artists! Nine times out of ten, I have my headphones on while I work, and the Hamilton soundtrack is my ultimate lock-in music. I also love listening to podcasts while I walk or do chores.",
+          "Some of my favorite artists! Nine times out of ten, I have my headphones on while I work, and the Hamilton soundtrack is my ultimate lock-in music. I also love putting on podcasts when I'm walking or doing chores.",
         ],
         image: "/photos/music-pile.webp",
         alt: "a stack of album covers",

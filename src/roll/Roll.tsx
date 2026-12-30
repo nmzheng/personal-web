@@ -4,6 +4,7 @@ import { useLineUp } from '../lineUp'
 import { prefersReducedMotion } from '../motion'
 import { newTab } from '../newTab'
 import { lastSpot, remember } from '../spot'
+import { keepDates } from './keepDates'
 import { PhotoImage } from './PhotoImage'
 import { Stickers } from './Stickers'
 import { Title } from './Title'
@@ -270,7 +271,7 @@ export function Roll({ visible, target, onSection, onPhoto }: Props) {
                           </span>
                         )}
                       </span>
-                      <span className="caption">{photo.caption}</span>
+                      <span className="caption">{keepDates(photo.caption)}</span>
                     </button>
                   </li>
                 )
