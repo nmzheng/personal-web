@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../motion'
 import { drawMirrored, takePhoto } from './digicam'
+import { PHOTO_NAME } from './savePhoto'
 
 type Stage = 'asking' | 'live' | 'photo' | 'problem'
 
@@ -73,7 +74,7 @@ export function useBooth(open: boolean) {
   // Whether the browser already has permission, so it won't ask.
   const [allowed, setAllowed] = useState(false)
   const [count, setCount] = useState(0)
-  const [photo, setPhoto] = useState<{ canvas: HTMLCanvasElement; url: string } | null>(null)
+  const [photo, setPhoto] = useState<{ canvas: HTMLCanvasElement; url: string; file: File } | null>(null)
   // When the flash went off.
   const [flash, setFlash] = useState<number | null>(null)
   // Goes up to ask for the camera again.
@@ -144,7 +145,8 @@ export function useBooth(open: boolean) {
       canvas.toBlob(
         (blob) => {
           if (!blob) return
-          setPhoto({ canvas, url: URL.createObjectURL(blob) })
+          const file = new File([blob], PHOTO_NAME, { type: blob.type })
+          setPhoto({ canvas, url: URL.createObjectURL(blob), file })
           setStage('photo')
         },
         'image/jpeg',
@@ -195,7 +197,7 @@ export function useBooth(open: boolean) {
     /** What the display says, for people who can't see it. */
     status: stage === 'problem' ? problem : stage === 'photo' ? 'photo taken' : stage === 'asking' ? asking : countdown,
     counting: count > 0 || flash !== null,
-    photoUrl: photo?.url ?? null,
+    photo,
     draw,
     shoot: () => setCount(4),
     retake: () => {

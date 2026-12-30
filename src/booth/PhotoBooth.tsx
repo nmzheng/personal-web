@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { site } from '../content'
+import { PHOTO_NAME, savePhoto } from './savePhoto'
 import type { useBooth } from './useBooth'
 
 type Props = { booth: ReturnType<typeof useBooth>; open: boolean; onClose: () => void; onSeePhotos: () => void }
 
 /** The buttons under the camera while a visitor takes a photo of themselves. */
 export function PhotoBooth({ booth, open, onClose, onSeePhotos }: Props) {
-  const { video, stage, status, counting, photoUrl, shoot, retake, tryAgain } = booth
+  const { video, stage, status, counting, photo, shoot, retake, tryAgain } = booth
   const close = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -41,12 +42,12 @@ export function PhotoBooth({ booth, open, onClose, onSeePhotos }: Props) {
                 capture
               </button>
             )}
-            {stage === 'photo' && photoUrl && (
+            {stage === 'photo' && photo && (
               <>
                 <button type="button" onClick={retake}>
                   retake
                 </button>
-                <a href={photoUrl} download="nicoles-camera.jpg">
+                <a href={photo.url} download={PHOTO_NAME} onClick={(e) => savePhoto(e, photo.file)}>
                   save it
                 </a>
               </>

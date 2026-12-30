@@ -356,7 +356,7 @@ export const sections: Section[] = [
         caption: "director of internal events",
         story: [
           "I've been involved in competitive programming since high school, when I placed 2nd in the advanced division at Lockheed Martin's CodeQuest. Now, I'm part of the team behind MITIT, which runs programming competitions for high school and college students around the world.",
-          "As director of internal events, I coordinate contest logistics and plan socials and events for our team. It's been fun getting to contribute to a community built around something I've enjoyed for so long.",
+          "As director of internal events, I help coordinate contest logistics and plan socials and events for our team. It's been fun getting to contribute to a community built around something I've enjoyed for so long.",
         ],
         image: "/photos/mitit-exec.webp",
         alt: "eight students in front of a slide that says congrats to new exec",
@@ -444,7 +444,7 @@ export const sections: Section[] = [
         caption: "co-ceo, science for kids",
         story: [
           "SciExcite is a student-led nonprofit that brings hands-on science education to children, particularly in underserved communities.",
-          "It stopped during COVID, so I spent the summer before my junior year of high school bringing it back. As co-CEO, I managed a team of 15 volunteers, worked with over 20 community and school partners, and organized experiments for more than 150 kids each year.",
+          "It stopped during COVID, and I spent the summer before my junior year of high school bringing it back. As co-CEO, I managed a team of 15 volunteers, worked with over 20 community and school partners, and organized experiments for more than 150 kids each year.",
         ],
         image: "/photos/slime.webp",
         alt: "nicole and a kid in an orange hard hat holding up their hands at a table covered in oobleck",
@@ -461,9 +461,9 @@ export const sections: Section[] = [
         slug: "me",
         caption: "by the charles",
         story: [
-          "Hi, I'm Nicole! I study CS & AI at MIT, and I like finding beauty in the little things.",
+          "Hi, I'm Nicole! I study CS & AI at MIT, and I like noticing the little things.",
           "When I'm not coding, I'm usually painting, drinking matcha, trying new foods, or convincing my friends to play mahjong or poker with me.",
-          "My goal for 2026 was to take more pictures. I like observing the world around me, and photography gives me a way to capture those observations and turn them into something tangible, almost like its own form of art. I bought a Canon IXY 650, which is the camera you see at the front of this site.",
+          "My goal for 2026 was to take more pictures. I like observing the world around me, and photography gives me a way to capture those observations and turn them into something tangible, almost like its own form of art. I bought a Canon IXY 650 for this, which is the camera you see at the front of this site.",
         ],
         image: "/photos/me.webp",
         alt: "nicole in a brown puffer jacket by the charles river in fall",
@@ -562,7 +562,7 @@ export const sections: Section[] = [
       {
         title: "food",
         caption: "i like trying new things",
-        story: ["Sushi will probably always be my favorite food. Flip through to see some of the other things I've tried and made."],
+        story: ["Sushi will forever have my heart, though. Flip through to see some of the other things I've tried and made."],
         image: "/photos/sushi.webp",
         alt: "a wooden board covered in sushi",
         stickers: [{ name: "ramen-cats", x: 88, y: 80, width: 25, turn: 7 }],
@@ -599,7 +599,7 @@ export const sections: Section[] = [
         title: "travel",
         caption: "vilnius, milan, paris, london & more",
         story: [
-          "I lived in Vilnius, Lithuania, for the summer of 2026 and traveled around Europe while I was there. This is the old town from above.",
+          "I lived in Vilnius, Lithuania, for summer 2026 and traveled around Europe while I was there. This is the old town from above.",
         ],
         image: "/photos/vilnius.webp",
         alt: "red roofs and church towers in vilnius under a cloudy blue sky",
@@ -621,7 +621,7 @@ export const sections: Section[] = [
             title: "riga",
             caption: "latvia",
             story: [
-              "This is the old town in Riga, a few hours by bus from Vilnius. The Daugava River cuts right through the city, and it's a stunning sight.",
+              "This is the old town in Riga, a few hours by bus from Vilnius. The Daugava River cuts right through the city, and it was mesmerizing.",
             ],
             image: "/photos/riga.webp",
             alt: "old buildings and a green church spire in riga",
@@ -630,7 +630,7 @@ export const sections: Section[] = [
             title: "krakow",
             caption: "poland",
             story: [
-              "Zapiekanka, a Polish street food. It's a long toasted baguette covered in cheese, ketchup, and chives.",
+              "Zapiekanka, a Polish street food! It's a long toasted baguette covered in cheese, ketchup, and chives.",
             ],
             image: "/photos/krakow.webp",
             alt: "a hand holding a long toasted open sandwich covered in cheese, ketchup and chives",
@@ -679,7 +679,7 @@ export const sections: Section[] = [
         title: "music",
         caption: "song recs welcome",
         story: [
-          "Some of my favorite artists! Nine times out of ten, I have my headphones on while I work, and the Hamilton soundtrack is my ultimate lock-in music. I also love putting on podcasts when I'm walking or doing chores.",
+          "I'm almost always listening to something. Music is usually on when I'm working, and the Hamilton soundtrack is my go-to when I need to lock in. When I'm walking or doing chores, I'll usually switch over to a podcast. Here are some of the artists and things I've been listening to lately!"
         ],
         image: "/photos/music-pile.webp",
         alt: "a stack of album covers",
