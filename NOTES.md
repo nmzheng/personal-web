@@ -28,7 +28,7 @@ original photos go in `images/`, which git ignores, so they never go online.
 
 the photo on the camera's screen is `portrait`, near the top of the file.
 
-`links` are the resume, github, linkedin and email at the top of every screen. the resume is `public/nicolezheng_resume.pdf`. to update it, replace that file and keep the name, and leave your phone number off, since anyone can open it.
+`links` are the github, linkedin and email at the top of every screen.
 
 every story has its own link, like `#projects/octopi`, made from its title. renaming a story changes its link, unless you give it a `slug`.
 

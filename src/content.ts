@@ -103,7 +103,6 @@ export const site = {
   links: [
     { label: "github", url: "https://github.com/nmzheng" },
     { label: "linkedin", url: "https://www.linkedin.com/in/nicolemzheng/" },
-    { label: "resume", url: "/nicolezheng_resume.pdf" }, // the file is in public/
     { label: "email", url: "mailto:nicolemzheng@gmail.com" },
   ] as { label: string; url: string | null }[],
 };
