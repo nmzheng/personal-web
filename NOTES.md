@@ -36,7 +36,7 @@ stickers are in `public/stickers/`. each photo lists which ones start on it and 
 
 ## logo
 
-the n in the browser tab is `public/favicon.svg`. it turns cream when the browser is in dark mode. `public/apple-touch-icon.png` is the one phones use on the home screen.
+the n in the browser tab is `public/favicon.svg`. it turns cream when the browser is in dark mode. `public/apple-touch-icon.png` is the one phones use on the home screen. `public/favicon-96x96.png` and `public/favicon.ico` are the same n for google, which doesn't list svg as a format it takes. if the logo changes, remake those too.
 
 ## google and link previews
 
