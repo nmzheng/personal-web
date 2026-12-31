@@ -76,7 +76,7 @@ export const site = {
     name: "Nicole Zheng",
     title: "Nicole Zheng | CS & AI @ MIT",
     description:
-      "I'm Nicole Zheng, a software engineer studying CS & AI at MIT. Flip through my camera roll to see what I've built, where I've worked, and more about me.",
+      "Flip through my camera roll to see what I've built, where I've worked, and a little more about me.",
     school: "Massachusetts Institute of Technology",
   },
   title: "hey, i'm nicole",
