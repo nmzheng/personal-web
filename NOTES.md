@@ -40,7 +40,7 @@ the n in the browser tab is `public/favicon.svg`. it turns cream when the browse
 
 ## google and link previews
 
-`search` at the top of `src/content.ts` is what google shows, the name on the browser tab, and what people see when the site's link is pasted somewhere. the picture there is `public/preview.jpg`. it has the front page's intro on it, so retake it if the intro changes. vercel fills in the site's address by itself. anywhere else, build with `SITE_URL=https://the-address`.
+`search` at the top of `src/content.ts` is what google shows, the name on the browser tab, and what people see when the site's link is pasted somewhere. the picture there is `public/preview.jpg`. it has the front page's intro on it, so retake it if the intro changes. `public/camera-square.jpg` is the picture we suggest google shows next to the site, and `name` is what we suggest it calls the site. google makes the final choice on both. vercel fills in the site's address by itself. anywhere else, build with `SITE_URL=https://the-address`.
 
 ## use a .glb model instead
 

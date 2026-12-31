@@ -16,14 +16,45 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 const { name, title, description, school } = site.search
 const profiles = site.links.flatMap(({ url }) => (url?.startsWith('https://') ? [url] : []))
 
-/** Tells Google who the site is about, and which other pages are the same person. */
-const person = {
+/**
+ * Tells Google what to call the site, which picture to show next to it, who it
+ * is about, and which other pages are the same person.
+ */
+const aboutSite = {
   '@context': 'https://schema.org',
-  '@type': 'Person',
-  name,
-  url: `${address}/`,
-  affiliation: { '@type': 'CollegeOrUniversity', name: school },
-  sameAs: profiles,
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${address}/#website`,
+      name,
+      // What Google can fall back on if it doesn't use the name.
+      ...(address ? { alternateName: new URL(address).hostname } : {}),
+      url: `${address}/`,
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${address}/#webpage`,
+      url: `${address}/`,
+      name: title,
+      description,
+      isPartOf: { '@id': `${address}/#website` },
+      about: { '@id': `${address}/#person` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: `${address}/camera-square.jpg`,
+        width: 1200,
+        height: 1200,
+      },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${address}/#person`,
+      name,
+      url: `${address}/`,
+      affiliation: { '@type': 'CollegeOrUniversity', name: school },
+      sameAs: profiles,
+    },
+  ],
 }
 
 /** Everything written on the site as a plain page, for anything that can't run JavaScript. */
@@ -62,6 +93,7 @@ const aboutPage: Plugin = {
       ...[
         { name: 'description', content: description },
         { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: name },
         { property: 'og:url', content: `${address}/` },
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
@@ -75,7 +107,7 @@ const aboutPage: Plugin = {
       {
         tag: 'script',
         attrs: { type: 'application/ld+json' },
-        children: JSON.stringify(person).replace(/</g, '\\u003c'),
+        children: JSON.stringify(aboutSite).replace(/</g, '\\u003c'),
         injectTo: 'head',
       },
       { tag: 'noscript', children: plainPage, injectTo: 'body' },
