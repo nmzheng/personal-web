@@ -282,7 +282,7 @@ export function Stickers({ visible }: { visible: boolean }) {
         {stickers.map((s, i) => (
           <img
             key={`${s.photo}-${s.name}`}
-            src={`/stickers/${s.name}.png`}
+            src={`/stickers/${s.name}.webp`}
             alt=""
             draggable={false}
             onLoad={i === talker ? placeNote : undefined}

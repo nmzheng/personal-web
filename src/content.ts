@@ -7,7 +7,7 @@
  */
 
 export type Sticker = {
-  /** File name in public/stickers/, without .png. */
+  /** File name in public/stickers/, without .webp. */
   name: string;
   /** Where its middle starts on the photo: 0, 0 is the top left corner and 100, 100 the bottom right. */
   x: number;
@@ -151,7 +151,7 @@ export const sections: Section[] = [
         story: [
           "Commonwatt is a demand-response system that selects buildings for load reduction during peak electricity demand, offers incentives for participation, and distributes requests across neighborhoods to avoid repeatedly burdening the same communities.",
           "I implemented the planner-critic agent loop on AWS Bedrock. The planner generates building-level demand-reduction plans, and the critic evaluates them against hard constraints, including limits on the share of load assigned to environmental justice neighborhoods. Plans that fail validation are returned for revision, with human approval required before requests are sent.",
-          "I also built the MCP server, exposing 11 tools for operations like building ranking and savings estimation, and the MapLibre visualization of 2,289 Boston buildings. Built with a three-person team at a hackathon in October 2026.",
+          "I also built the MCP server, exposing 11 tools for operations like building ranking and savings estimation, and the MapLibre visualization of 2,289 Boston buildings. Built in a team of three at a hackathon in October 2026.",
         ],
         image: "/photos/commonwatt.webp",
         alt: "the commonwatt website, which says keep the grid up without leaning on the same neighborhoods twice",
@@ -180,7 +180,7 @@ export const sections: Section[] = [
         story: [
           "Baton supports clinical shift handoffs by generating patient summaries and flagging missing or inconsistent information.",
           "I built the clinical data extraction pipeline using the OpenAI API to transform free-text clinical notes into structured data. The pipeline validates model outputs against a fixed set of rules, links extracted facts back to their source notes for traceability, and is tested against adversarial cases.",
-          "I also helped build the patient page in React and drew this quick logo! Built with a four-person team at HackMIT in September 2026.",
+          "I also helped build the patient page in React and drew this quick logo! Built in a team of four at HackMIT in September 2026.",
         ],
         image: "/photos/baton.webp",
         alt: "the baton logo, a drawing of one hand passing a blue baton to another",
@@ -200,8 +200,8 @@ export const sections: Section[] = [
         caption: "predicting the next two seconds of a race",
         story: [
           "We trained an LSTM neural network in PyTorch to forecast a driver's speed over the next two seconds using the preceding ten seconds of telemetry.",
-          "We evaluated models with and without telemetry from the car ahead across Monza, Monaco, Silverstone, and Bahrain. On the 2025 Bahrain race, our model's average prediction error was approximately 4 km/h, compared to 29 km/h for a persistence baseline that assumes speed remains constant. Incorporating the leading car's telemetry did not improve predictions on that race.",
-          "I implemented the race-data auditing and filtering pipeline, excluding laps affected by pit stops, rain, and yellow flags, and built track visualizations. Developed with a four-person team.",
+          "We evaluated models with and without telemetry from the car ahead across Monza, Monaco, Silverstone, and Bahrain. On the 2025 Bahrain race, our model's average prediction error was about 4 km/h, compared to 29 km/h for a persistence baseline that assumes speed remains constant. Incorporating the leading car's telemetry did not improve predictions on that race.",
+          "I implemented the race-data auditing and filtering pipeline, excluding laps affected by pit stops, rain, and yellow flags, and made the track visualizations. Built in a team of four.",
         ],
         image: "/photos/f1-telemetry.webp",
         alt: "a map of the bahrain track, colored by the car's speed",
@@ -217,10 +217,10 @@ export const sections: Section[] = [
         slug: "credit",
         caption: "robust optimization, fall 2026",
         story: [
-          "Credit-line allocation under uncertain default risk: maximize expected returns while keeping potential losses within a bank's risk limit.",
+          "This project decides who gets a credit-line increase when default risk is uncertain, maximizing expected returns while keeping potential losses within a bank's risk limit.",
           "Using data from 30,000 cardholders, we trained a logistic regression model to predict default probabilities and refit it 200 times to estimate prediction uncertainty. We incorporated this uncertainty into a robust linear program that maximizes expected profit subject to a worst-case loss constraint.",
-          "In our worst-case evaluation, the nominal allocation exceeded the bank's loss limit by 40%, while the robust allocation stayed within it at approximately 6% lower expected profit. It required changing only 12 of 4,500 allocation decisions.",
-          "Three-person final project for MIT's 15.C57 (Optimization Methods), December 2026.",
+          "In our worst-case evaluation, the nominal allocation exceeded the bank's loss limit by 40%, while the robust allocation stayed within it at about 6% lower expected profit. It required changing only 12 of 4,500 allocation decisions.",
+          "Built in a team of three as our final project for MIT's 15.C57 (Optimization Methods) in December 2026.",
         ],
         tech: ["python", "julia", "gurobi"],
         image: "/photos/credit-problem.webp",
@@ -229,7 +229,7 @@ export const sections: Section[] = [
           {
             caption: "final results",
             image: "/photos/credit-results.webp",
-            alt: "a slide of bar charts comparing the simple rule, the nominal plan and the robust plan. only the robust plan stays within the loss cap",
+            alt: "a slide of bar charts comparing the simple rule, the nominal plan, and the robust plan. only the robust plan stays within the loss cap",
           },
         ],
       },
@@ -259,7 +259,7 @@ export const sections: Section[] = [
         ],
         tech: ["digital logic", "circuit design"],
         image: "/photos/circuits.webp",
-        alt: "a table covered in breadboards, transistors and colored wires",
+        alt: "a table covered in breadboards, transistors, and colored wires",
         focus: "50% 32%",
         stickers: [{ name: "eecs-alliance", x: 80, y: 90, width: 42, turn: -4 }],
         more: [
@@ -298,10 +298,10 @@ export const sections: Section[] = [
         slug: "euromonitor",
         caption: "machine learning intern, vilnius, summer 2026",
         story: [
-          "Euromonitor is a global market research company based in London that works with brands like Unilever, LG and Shell. I joined the data science team in Vilnius, Lithuania as a machine learning intern.",
+          "Euromonitor is a global market research company based in London that works with brands like Unilever, LG, and Shell. I joined the data science team in Vilnius, Lithuania, as a machine learning intern.",
           "A major part of my work was improving how LLMs label products. Each product attribute was its own labeling task, so I tailored the prompts and examples to each one, especially for rare or easily confused categories. This raised average labeling accuracy from 65% to over 90%.",
-          "I also built 30+ NLP classifiers, one for each attribute, that read a product's description and predict the right label, like whether a shampoo is hypoallergenic. For each one, I trained and compared nine transformer models and chose the best based on F0.5, a metric that puts more weight on precision. The selected models averaged 98% and are in production for Via, a client platform with over 40 million products.",
-          "The LLM labels still had to be reviewed by hand, so I built a dashboard where reviewers can inspect predictions, correct labels, filter products, track batches and export the results. It has been used on 300+ batches.",
+          "I also built 30+ NLP classifiers, one for each attribute, that read a product's description and predict the right label, like whether a shampoo is hypoallergenic. For each one, I trained and compared nine transformer models and chose the best based on F0.5, a metric that puts more weight on precision. The selected models averaged an F0.5 of 98% and are in production for Via, a client platform with over 40 million products.",
+          "The LLM labels still had to be reviewed by hand, so I built a dashboard where reviewers can inspect predictions, correct labels, filter products, track batches, and export the results. It has been used on 300+ batches.",
         ],
         tech: ["python", "sql", "pytorch", "transformers", "llms", "nlp", "mlflow"],
         link: { label: "see euromonitor", url: "https://www.euromonitor.com" },
@@ -387,7 +387,7 @@ export const sections: Section[] = [
               "Results from a team social I planned for MITIT's third birthday! In just three years, we've welcomed over 10,000 contestants from more than 90 countries.",
             ],
             image: "/photos/mitit-cakes.webp",
-            alt: "four cakes in a row, decorated with bright icing, sprinkles and crushed cookies",
+            alt: "four cakes in a row, decorated with bright icing, sprinkles, and crushed cookies",
           },
         ],
       },
@@ -442,7 +442,7 @@ export const sections: Section[] = [
           "I love getting to put these events together and creating little moments that make someone's week a bit better :)",
         ],
         image: "/photos/weekends.webp",
-        alt: "metal bowls of strawberries, raspberries, blackberries, blueberries and melon",
+        alt: "metal bowls of strawberries, raspberries, blackberries, blueberries, and melon",
         stickers: [{ name: "happiness-project", x: 86, y: 86, width: 32, turn: -6 }],
       },
       {
@@ -651,7 +651,7 @@ export const sections: Section[] = [
               "Zapiekanka, a Polish street food! It's a long toasted baguette covered in cheese, ketchup, and chives.",
             ],
             image: "/photos/krakow.webp",
-            alt: "a hand holding a long toasted open sandwich covered in cheese, ketchup and chives",
+            alt: "a hand holding a long toasted open sandwich covered in cheese, ketchup, and chives",
           },
           {
             title: "milan",

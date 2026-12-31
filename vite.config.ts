@@ -36,8 +36,18 @@ const plainPage = [
       section.photos
         .map(
           (photo) =>
-            `<h3>${escape(photo.title)}</h3><p>${escape(photo.caption)}</p>` +
-            photo.story.map((text) => `<p>${escape(text)}</p>`).join(''),
+            `<h3>${escape(photo.title)}</h3>` +
+            [photo, ...(photo.more ?? []).filter((page) => page.story?.length)]
+              .map((page) =>
+                [
+                  page === photo ? page.caption : [page.title, page.caption].filter(Boolean).join(': '),
+                  ...(page.story ?? []),
+                  ...(page.tech ? [page.tech.join(', ')] : []),
+                ]
+                  .map((text) => `<p>${escape(text)}</p>`)
+                  .join(''),
+              )
+              .join(''),
         )
         .join(''),
   ),

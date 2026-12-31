@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { hashFor, placeFromHash, sectionOf, sections, site, type Place } from './content'
 import { Intro } from './Intro'
 import { Links } from './Links'
 import { Backup } from './scene/Backup'
-import { CameraScene } from './scene/CameraScene'
 import { PhotoBooth } from './booth/PhotoBooth'
 import { useBooth } from './booth/useBooth'
 import { PhotoViewer } from './roll/PhotoViewer'
 import { Roll, type Target } from './roll/Roll'
+
+/** The 3D part is most of the download, so the words don't wait for it. */
+const CameraScene = lazy(() => import('./scene/CameraScene').then((m) => ({ default: m.CameraScene })))
 
 const START: Place = { section: sections[0].id, photo: null }
 
@@ -138,15 +140,17 @@ export default function App() {
   return (
     <>
       <Backup onFail={goFlat} onOpen={openCamera}>
-        <CameraScene
-          open={open}
-          trying={trying}
-          drawScreen={booth.draw}
-          arrived={arrived}
-          portrait={site.portrait}
-          onOpen={openCamera}
-          onArrive={arrive}
-        />
+        <Suspense>
+          <CameraScene
+            open={open}
+            trying={trying}
+            drawScreen={booth.draw}
+            arrived={arrived}
+            portrait={site.portrait}
+            onOpen={openCamera}
+            onArrive={arrive}
+          />
+        </Suspense>
       </Backup>
 
       <div className="landing" data-visible={landing} inert={!landing}>

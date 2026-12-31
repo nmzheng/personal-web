@@ -60,23 +60,25 @@ function Words({ slide: { content, next }, place, onPick }: WordsProps) {
   const links = [content.link, content.code && { label: 'see the code', url: content.code }].filter((l) => !!l)
   return (
     <div className="text" style={{ left: `${place * 100}%`, right: `${-place * 100}%` }} inert={place !== 0}>
-      <Title id={place === 0 ? 'viewer-title' : undefined}>{content.title}</Title>
-      <p className="caption">{keepDates(content.caption)}</p>
-      {content.story.map((text) => (
-        <p key={text}>{text}</p>
-      ))}
-      {next && (
-        <ul className="names">
-          {next.photos.map((photo) => (
-            <li key={photo.title}>
-              <button type="button" onClick={() => onPick(firstOf(allPhotos.indexOf(photo)))}>
-                {photo.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {content.tech && <p className="tech">{content.tech.join(' · ')}</p>}
+      <div className="scroll">
+        <Title id={place === 0 ? 'viewer-title' : undefined}>{content.title}</Title>
+        <p className="caption">{keepDates(content.caption)}</p>
+        {content.story.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+        {next && (
+          <ul className="names">
+            {next.photos.map((photo) => (
+              <li key={photo.title}>
+                <button type="button" onClick={() => onPick(firstOf(allPhotos.indexOf(photo)))}>
+                  {photo.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {content.tech && <p className="tech">{content.tech.join(' · ')}</p>}
+      </div>
       {links.length > 0 && (
         <p className="out">
           {links.map(({ label, url }) => (
